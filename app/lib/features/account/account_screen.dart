@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../categories/categories_screen.dart';
 import 'change_password_screen.dart';
+import '../../data/auth_repository.dart';
 
 import '../../providers/app_providers.dart';
 
@@ -71,6 +72,38 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       const SnackBar(content: Text('Đã đổi mật khẩu')),
     );
   }
+
+  Future<void> _logout() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Đăng xuất?'),
+        content: const Text('Bạn muốn quay về màn đăng nhập?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Đăng xuất'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    final session = ref.read(signedInProvider.notifier);
+
+    ref.read(authRepositoryProvider).logout();
+
+    // Đóng các màn đã mở trên Trang chủ.
+    Navigator.of(context).popUntil((route) => route.isFirst);
+
+    session.state = false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final name = ref.watch(currentUserNameProvider);
@@ -118,6 +151,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             title: const Text('Đổi mật khẩu'),
             trailing: const Icon(Icons.chevron_right),
             onTap: _openChangePassword,
+          ),
+                    ListTile(
+            leading: const Icon(Icons.logout),
+            title: const Text('Đăng xuất'),
+            onTap: _logout,
           ),
           const SizedBox(height: 12),
           Card(
