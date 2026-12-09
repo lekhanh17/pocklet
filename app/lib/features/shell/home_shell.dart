@@ -4,12 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../stats/stats_screen.dart';
+import '../budgets/budgets_screen.dart';
 
 import '../../core/theme.dart';
 import '../../providers/app_providers.dart';
 import '../calendar/calendar_screen.dart';
 import '../capture/capture_flow.dart';
-import '../placeholder/coming_soon_screen.dart';
 import '../today/today_screen.dart';
 
 /// Khung app voi thanh dieu huong 5 muc (dac ta muc 5):
@@ -32,11 +32,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       CalendarScreen(),
       SizedBox.shrink(), // nut Chup khong co man rieng
       StatsScreen(),
-    ComingSoonScreen(
-      title: 'Ngân sách',
-      icon: Icons.account_balance_wallet_outlined,
-      requirements: 'FR-16 đến FR-18',
-    ),
+      BudgetsScreen(),
   ];
 
   @override

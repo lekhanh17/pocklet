@@ -82,8 +82,10 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
   @override
   Widget build(BuildContext context) {
     final stats = ref.watch(monthlyStatsProvider(_month));
+    //lấy ngày giờ từ máy đang chạy app
     final today = ref.watch(todayProvider);
     final currentMonth = DateTime(today.year, today.month);
+    //so sánh tháng đang xem với tháng hiện tại. Nếu đang xem tháng cũ thì cho phép bấm sang tháng sau
     final canGoNext = _month.isBefore(currentMonth);
 
     return Scaffold(
