@@ -63,8 +63,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
   final _noteFocus = FocusNode();
 
   bool get _isEditing => widget.initialExpense != null;
-    int get _existingPhotoCount =>
-      widget.initialExpense?.photos.length ?? 0;
+  int get _existingPhotoCount => widget.initialExpense?.photos.length ?? 0;
 
   late String _digits = widget.initialExpense?.amount.toString() ?? '';
   late int? _categoryId = widget.initialExpense?.categoryId;
@@ -112,7 +111,8 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
 
   Future<void> _addPhotos() async {
     final remaining =
-        maxPhotosPerExpense - _existingPhotoCount - _photos.length;    if (remaining <= 0) {
+        maxPhotosPerExpense - _existingPhotoCount - _photos.length;
+    if (remaining <= 0) {
       _showMessage('Tối đa $maxPhotosPerExpense ảnh mỗi khoản chi');
       return;
     }
@@ -436,7 +436,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                   AppSpacing.lg,
                 ),
                 children: [
-                                    if (_isEditing) ...[
+                  if (_isEditing) ...[
                     Text(
                       'Đã lưu $_existingPhotoCount ảnh. '
                       'Ảnh mới sẽ được thêm khi bấm Lưu.',
@@ -449,8 +449,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                     existingCount: _existingPhotoCount,
                     enabled: !_saving,
                     onAdd: _addPhotos,
-                    onRemove: (photo) =>
-                        setState(() => _photos.remove(photo)),
+                    onRemove: (photo) => setState(() => _photos.remove(photo)),
                     onToggleReceipt: (photo) => setState(
                       () => photo.isReceipt = !photo.isReceipt,
                     ),
@@ -538,12 +537,10 @@ class _PhotoStrip extends StatelessWidget {
     required this.onAdd,
     required this.onRemove,
     required this.onToggleReceipt,
-    
   });
-  
 
   final List<_PendingPhoto> photos;
-    final int existingCount;
+  final int existingCount;
   final bool enabled;
   final VoidCallback onAdd;
   final ValueChanged<_PendingPhoto> onRemove;
@@ -557,7 +554,8 @@ class _PhotoStrip extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-'Ảnh ($totalCount/$maxPhotosPerExpense)',          style: AppText.captionStrong.copyWith(color: AppColors.inkMuted48),
+          'Ảnh ($totalCount/$maxPhotosPerExpense)',
+          style: AppText.captionStrong.copyWith(color: AppColors.inkMuted48),
         ),
         const SizedBox(height: AppSpacing.sm),
         SizedBox(

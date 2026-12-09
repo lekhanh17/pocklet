@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../expense_form/add_expense_screen.dart';
 import '../account/account_screen.dart';
 
-
 import '../../core/date_utils.dart';
 import '../../core/errors.dart';
 import '../../core/format.dart';
@@ -556,7 +555,8 @@ class _AccountButton extends ConsumerWidget {
             builder: (_) => const AccountScreen(),
           ),
         );
-      },      child: SizedBox.square(
+      },
+      child: SizedBox.square(
         dimension: size,
         child: Center(
           child: Container(

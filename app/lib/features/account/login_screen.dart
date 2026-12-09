@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../providers/app_providers.dart';
+import 'register_screen.dart';
 
 import '../../core/errors.dart';
 import '../../data/auth_repository.dart';
@@ -49,8 +51,45 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     if (!mounted) return;
 
-    // AuthGate sẽ đổi sang Trang chủ.
+    final user = ref.read(authRepositoryProvider).currentUser;
+
+    if (user == null) {
+      setState(() => _loading = false);
+      return;
+    }
+
+    ref.read(currentUserNameProvider.notifier).updateName(user.displayName);
+
+    ref.read(currentUserEmailProvider.notifier).state = user.email;
+
+    // Tạm khởi tạo lại dữ liệu mẫu khi đăng nhập,
+    // tránh hiển thị thay đổi của phiên tài khoản trước.
+    ref.invalidate(expenseRepositoryProvider);
+    ref.invalidate(categoriesProvider);
+    refreshExpenseData(ref);
+    ref.invalidate(tabIndexProvider);
+
     ref.read(signedInProvider.notifier).state = true;
+  }
+
+  Future<void> _openRegister() async {
+    final email = await Navigator.of(context).push<String>(
+      // hiện email sẵn qua khi đăng kí
+      MaterialPageRoute<String>(
+        builder: (_) => const RegisterScreen(),
+      ),
+    );
+
+    if (!mounted || email == null) return;
+
+    _emailController.text = email; // hiện email sẵn qua khi đăng kí
+    _passwordController.clear();
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Đăng ký thành công. Hãy đăng nhập tài khoản mới.'),
+      ),
+    );
   }
 
   @override
@@ -139,6 +178,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     child: Text(
                       _loading ? 'Đang đăng nhập…' : 'Đăng nhập',
                     ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: _loading ? null : _openRegister,
+                    child: const Text('Chưa có tài khoản? Đăng ký'),
                   ),
                 ],
               ),

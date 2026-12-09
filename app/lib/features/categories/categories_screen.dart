@@ -9,8 +9,7 @@ class CategoriesScreen extends ConsumerStatefulWidget {
   const CategoriesScreen({super.key});
 
   @override
-  ConsumerState<CategoriesScreen> createState() =>
-      _CategoriesScreenState();
+  ConsumerState<CategoriesScreen> createState() => _CategoriesScreenState();
 }
 
 class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
@@ -172,8 +171,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
           if (_busy) const LinearProgressIndicator(),
           Expanded(
             child: categories.when(
-              loading: () =>
-                  const Center(child: CircularProgressIndicator()),
+              loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, stack) => Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -191,8 +189,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                   : ListView.separated(
                       padding: const EdgeInsets.all(16),
                       itemCount: list.length,
-                      separatorBuilder: (_, __) =>
-                          const Divider(height: 1),
+                      separatorBuilder: (_, __) => const Divider(height: 1),
                       itemBuilder: (context, index) {
                         final category = list[index];
 

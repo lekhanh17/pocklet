@@ -21,7 +21,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     DateTime.now().month,
   );
   bool _savingBudget = false;
-    Future<void> _editCategoryBudget(
+  Future<void> _editCategoryBudget(
     BudgetLine line,
     String name,
   ) async {
@@ -52,9 +52,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
             validator: (value) {
               final amount = int.tryParse(value ?? '');
 
-              if (amount == null ||
-                  amount < 1 ||
-                  amount > 1000000000) {
+              if (amount == null || amount < 1 || amount > 1000000000) {
                 return 'Nhập từ 1 đến 1.000.000.000 ₫';
               }
 
@@ -115,6 +113,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
       }
     }
   }
+
   void _changeMonth(int offset) {
     setState(() {
       _month = DateTime(_month.year, _month.month + offset);
@@ -123,7 +122,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    	//Lấy ngân sách của tháng đang xem
+    //Lấy ngân sách của tháng đang xem
     final budget = ref.watch(budgetOverviewProvider(_month));
     final categories = ref.watch(categoriesProvider);
     final today = ref.watch(todayProvider);
@@ -156,23 +155,20 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
           ),
           Expanded(
             child: budget.when(
-              loading: () =>
-                  const Center(child: CircularProgressIndicator()),
+              loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, stack) => _errorView(
                 error,
                 () => ref.invalidate(budgetOverviewProvider(_month)),
               ),
               data: (overview) => categories.when(
-                loading: () =>
-                    const Center(child: CircularProgressIndicator()),
+                loading: () => const Center(child: CircularProgressIndicator()),
                 error: (error, stack) => _errorView(
                   error,
                   () => ref.invalidate(categoriesProvider),
                 ),
                 data: (list) {
                   final names = {
-                    for (final category in list)
-                      category.id: category.name,
+                    for (final category in list) category.id: category.name,
                   };
 
                   return ListView(
@@ -295,7 +291,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                   ? 'Còn lại: ${formatVnd(line.remaining)}'
                   : 'Vượt: ${formatVnd(-line.remaining)}',
             ),
-                        if (line.categoryId != null)
+            if (line.categoryId != null)
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton.icon(

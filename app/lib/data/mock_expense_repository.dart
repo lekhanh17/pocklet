@@ -13,13 +13,12 @@ import 'expense_repository.dart';
 /// Du lieu mau de lam giao dien truoc khi co API.
 /// Sinh ngau nhien nhung co dinh theo thang (cung seed), tu ngay 1 den hom nay.
 class MockExpenseRepository implements ExpenseRepository {
-  
   MockExpenseRepository({DateTime Function()? clock})
       : _clock = clock ?? DateTime.now;
 
   final DateTime Function() _clock;
   final Map<String, List<Expense>> _cache = {};
-    final List<ExpenseCategory> _customCategories = [];
+  final List<ExpenseCategory> _customCategories = [];
   int _nextCategoryId = 100;
 
   /// "nam-thang" -> ngay cuoi cung da sinh du lieu mau cua thang do.
@@ -71,9 +70,9 @@ class MockExpenseRepository implements ExpenseRepository {
   /// Muc tieu nguoi dung tu dat: "nam-thang" -> so tien.
   final Map<String, int> _totalLimitOverrides = {};
   static const _categoryLimits = {1: 1500000, 2: 800000, 3: 2500000, 5: 250000};
-    final Map<String, Map<int, int>> _categoryLimitOverrides = {};
+  final Map<String, Map<int, int>> _categoryLimitOverrides = {};
 
-    @override
+  @override
   Future<List<ExpenseCategory>> getCategories() async {
     await Future<void>.delayed(_latency);
 
@@ -82,7 +81,8 @@ class MockExpenseRepository implements ExpenseRepository {
       ..._customCategories,
     ];
   }
-    String _validateCategoryName(String name, {int? exceptId}) {
+
+  String _validateCategoryName(String name, {int? exceptId}) {
     final cleaned = name.trim();
 
     if (cleaned.isEmpty || cleaned.length > 50) {
@@ -259,7 +259,7 @@ class MockExpenseRepository implements ExpenseRepository {
     if (draft.spentAt.isAfter(_clock().add(const Duration(minutes: 1)))) {
       throw ArgumentError('Không chọn được thời điểm sau hiện tại');
     }
-        final categories = await getCategories();
+    final categories = await getCategories();
 
     if (!categories.any((c) => c.id == draft.categoryId)) {
       throw ArgumentError('Danh mục không tồn tại');
@@ -296,6 +296,7 @@ class MockExpenseRepository implements ExpenseRepository {
     }
     return ExpenseSaveResult(expense: expense, budgetAlerts: alerts);
   }
+
   @override
   Future<void> setCategoryBudget(
     DateTime month,
@@ -326,6 +327,7 @@ class MockExpenseRepository implements ExpenseRepository {
       (item) => item.startsWith('$key-$categoryId-'),
     );
   }
+
   @override
   Future<ExpenseSaveResult> updateExpense(
     int id,
@@ -342,7 +344,7 @@ class MockExpenseRepository implements ExpenseRepository {
       throw ArgumentError('Không chọn được thời điểm sau hiện tại');
     }
 
-        final categories = await getCategories();
+    final categories = await getCategories();
 
     if (!categories.any((c) => c.id == draft.categoryId)) {
       throw ArgumentError('Danh mục không tồn tại');
@@ -493,9 +495,9 @@ class MockExpenseRepository implements ExpenseRepository {
   }
 
   BudgetOverview _budgetOverview(DateTime month) {
-        final categoryLimits =
+    final categoryLimits =
         _categoryLimitOverrides['${month.year}-${month.month}'] ??
-        _categoryLimits;
+            _categoryLimits;
     final items = _monthData(month.year, month.month);
     int spentOf(int? categoryId) => items
         .where((e) => categoryId == null || e.categoryId == categoryId)

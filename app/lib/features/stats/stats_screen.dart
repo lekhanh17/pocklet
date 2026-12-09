@@ -156,8 +156,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       final percent = difference.abs() / data.previousTotal * 100;
       final direction = difference > 0 ? 'Tăng' : 'Giảm';
 
-      comparison =
-          '$direction ${formatVnd(difference.abs())} '
+      comparison = '$direction ${formatVnd(difference.abs())} '
           '(${percent.toStringAsFixed(1)}%) so với tháng trước.';
     }
 

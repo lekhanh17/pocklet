@@ -46,10 +46,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   void _saveName() {
     if (!_formKey.currentState!.validate()) return;
+    ref.read(authRepositoryProvider).updateDisplayName(_nameController.text);
 
-    ref
-        .read(currentUserNameProvider.notifier)
-        .updateName(_nameController.text);
+    ref.read(currentUserNameProvider.notifier).updateName(_nameController.text);
 
     setState(() => _editing = false);
 
@@ -59,6 +58,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       const SnackBar(content: Text('Đã cập nhật tên hiển thị')),
     );
   }
+
   Future<void> _openChangePassword() async {
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
@@ -107,6 +107,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   @override
   Widget build(BuildContext context) {
     final name = ref.watch(currentUserNameProvider);
+    final email = ref.watch(currentUserEmailProvider);
     final avatarLetter = name.isEmpty
         ? '?'
         : name.trim().split(RegExp(r'\s+')).last.substring(0, 1).toUpperCase();
@@ -127,7 +128,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             },
           ),
         ],
-      ),      body: ListView(
+      ),
+      body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           Center(
@@ -145,14 +147,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleLarge,
           ),
-                    const SizedBox(height: 24),
+          const SizedBox(height: 24),
           ListTile(
             leading: const Icon(Icons.lock_outline),
             title: const Text('Đổi mật khẩu'),
             trailing: const Icon(Icons.chevron_right),
             onTap: _openChangePassword,
           ),
-                    ListTile(
+          ListTile(
             leading: const Icon(Icons.logout),
             title: const Text('Đăng xuất'),
             onTap: _logout,
@@ -236,11 +238,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                       subtitle: Text(name),
                     ),
                   const Divider(),
-                  const ListTile(
+                  ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.email_outlined),
-                    title: Text('Email'),
-                    subtitle: Text('demo@pocklet.vn'),
+                    leading: const Icon(Icons.email_outlined),
+                    title: const Text('Email'),
+                    subtitle: Text(email),
                   ),
                 ],
               ),

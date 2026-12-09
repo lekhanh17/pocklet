@@ -29,10 +29,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   static const _tabs = [
     TodayScreen(),
-      CalendarScreen(),
-      SizedBox.shrink(), // nut Chup khong co man rieng
-      StatsScreen(),
-      BudgetsScreen(),
+    CalendarScreen(),
+    SizedBox.shrink(), // nut Chup khong co man rieng
+    StatsScreen(),
+    BudgetsScreen(),
   ];
 
   @override

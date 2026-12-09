@@ -24,6 +24,7 @@ class PockletApp extends StatelessWidget {
     );
   }
 }
+
 class AuthGate extends ConsumerWidget {
   const AuthGate({super.key});
 
@@ -31,8 +32,6 @@ class AuthGate extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final signedIn = ref.watch(signedInProvider);
 
-    return signedIn
-        ? const HomeShell()
-        : const LoginScreen();
+    return signedIn ? const HomeShell() : const LoginScreen();
   }
 }

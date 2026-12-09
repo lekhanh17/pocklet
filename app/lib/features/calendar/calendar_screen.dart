@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../expense_form/add_expense_screen.dart';
 import '../search/search_screen.dart';
 
-import '../../core/coming_soon.dart';
 import '../../core/date_utils.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
@@ -59,7 +58,8 @@ class CalendarScreen extends ConsumerWidget {
                       builder: (_) => SearchScreen(month: month),
                     ),
                   );
-                },                icon: const Icon(Icons.search),
+                },
+                icon: const Icon(Icons.search),
               ),
               const SizedBox(width: AppSpacing.xs),
             ],
@@ -693,7 +693,8 @@ class _NoPhotoRow extends StatelessWidget {
                         ),
                       ),
                     );
-                  },                  icon: const Icon(Icons.add_a_photo_outlined, size: 16),
+                  },
+                  icon: const Icon(Icons.add_a_photo_outlined, size: 16),
                   label: const Text('Thêm ảnh'),
                 ),
               ],

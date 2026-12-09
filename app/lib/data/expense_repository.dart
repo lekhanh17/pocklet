@@ -20,6 +20,7 @@ abstract class ExpenseRepository {
   Future<void> updateCategory(int id, String name);
 
   Future<void> deleteCategory(int id);
+
   /// GET /api/expenses?from=yyyy-MM-dd&to=yyyy-MM-dd
   /// Tinh ca hai dau, ket qua moi nhat truoc.
   Future<List<Expense>> getExpenses({
@@ -46,6 +47,7 @@ abstract class ExpenseRepository {
     int categoryId,
     int limit,
   );
+
   /// POST /api/expenses
   /// Tra ve khoan chi vua tao va canh bao ngan sach (neu co).
   Future<ExpenseSaveResult> addExpense(ExpenseDraft draft);
