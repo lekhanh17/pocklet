@@ -55,8 +55,25 @@ final expenseRepositoryProvider = Provider<ExpenseRepository>(
 );
 
 /// Ten hien thi cua nguoi dung dang dang nhap (tam thoi la du lieu mau).
-final currentUserNameProvider = Provider<String>((ref) => 'Khánh Lê');
+class CurrentUserNameNotifier extends Notifier<String> {
+  @override
+  String build() => 'Khánh Lê';
 
+  void updateName(String name) {
+    final cleaned = name.trim();
+
+    if (cleaned.isEmpty || cleaned.length > 50) {
+      throw ArgumentError('Tên phải có từ 1 đến 50 ký tự');
+    }
+
+    state = cleaned;
+  }
+}
+
+final currentUserNameProvider =
+    NotifierProvider<CurrentUserNameNotifier, String>(
+  CurrentUserNameNotifier.new,
+);
 final categoriesProvider = FutureProvider<List<ExpenseCategory>>(
   (ref) => ref.watch(expenseRepositoryProvider).getCategories(),
 );

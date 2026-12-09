@@ -3,8 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../expense_form/add_expense_screen.dart';
+import '../account/account_screen.dart';
 
-import '../../core/coming_soon.dart';
+
 import '../../core/date_utils.dart';
 import '../../core/errors.dart';
 import '../../core/format.dart';
@@ -548,9 +549,14 @@ class _AccountButton extends ConsumerWidget {
     final name = ref.watch(currentUserNameProvider);
     return Pressable(
       semanticLabel: 'Tài khoản',
-      // TODO(FR-04): mo man Tai khoan
-      onTap: () => showComingSoon(context, 'Tài khoản'),
-      child: SizedBox.square(
+      // mo man Tai khoan
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const AccountScreen(),
+          ),
+        );
+      },      child: SizedBox.square(
         dimension: size,
         child: Center(
           child: Container(
