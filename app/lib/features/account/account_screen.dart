@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../categories/categories_screen.dart';
+import 'change_password_screen.dart';
 
 import '../../providers/app_providers.dart';
 
@@ -57,7 +58,19 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       const SnackBar(content: Text('Đã cập nhật tên hiển thị')),
     );
   }
+  Future<void> _openChangePassword() async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => const ChangePasswordScreen(),
+      ),
+    );
 
+    if (!mounted || changed != true) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Đã đổi mật khẩu')),
+    );
+  }
   @override
   Widget build(BuildContext context) {
     final name = ref.watch(currentUserNameProvider);
@@ -99,7 +112,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleLarge,
           ),
-          const SizedBox(height: 24),
+                    const SizedBox(height: 24),
+          ListTile(
+            leading: const Icon(Icons.lock_outline),
+            title: const Text('Đổi mật khẩu'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _openChangePassword,
+          ),
+          const SizedBox(height: 12),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
