@@ -37,7 +37,11 @@ abstract class ExpenseRepository {
   /// Phai GET /api/budgets truoc roi gui kem cac dong ngan sach danh muc dang co,
   /// neu chi gui dong tong (categoryId null) thi ngan sach danh muc (FR-17) bi xoa.
   Future<void> setMonthlyBudget(DateTime month, int limit);
-
+  Future<void> setCategoryBudget(
+    DateTime month,
+    int categoryId,
+    int limit,
+  );
   /// POST /api/expenses
   /// Tra ve khoan chi vua tao va canh bao ngan sach (neu co).
   Future<ExpenseSaveResult> addExpense(ExpenseDraft draft);

@@ -68,6 +68,7 @@ class MockExpenseRepository implements ExpenseRepository {
   /// Muc tieu nguoi dung tu dat: "nam-thang" -> so tien.
   final Map<String, int> _totalLimitOverrides = {};
   static const _categoryLimits = {1: 1500000, 2: 800000, 3: 2500000, 5: 250000};
+    final Map<String, Map<int, int>> _categoryLimitOverrides = {};
 
   @override
   Future<List<ExpenseCategory>> getCategories() async {
@@ -171,7 +172,36 @@ class MockExpenseRepository implements ExpenseRepository {
     }
     return ExpenseSaveResult(expense: expense, budgetAlerts: alerts);
   }
+  @override
+  Future<void> setCategoryBudget(
+    DateTime month,
+    int categoryId,
+    int limit,
+  ) async {
+    await Future<void>.delayed(_latency);
 
+    if (limit < 1 || limit > maxExpenseAmount) {
+      throw ArgumentError('Hạn mức phải từ 1 đến 1.000.000.000 ₫');
+    }
+
+    final categories = await getCategories();
+    if (!categories.any((category) => category.id == categoryId)) {
+      throw ArgumentError('Danh mục không tồn tại');
+    }
+
+    final key = '${month.year}-${month.month}';
+
+    final limits = _categoryLimitOverrides.putIfAbsent(
+      key,
+      () => Map<int, int>.from(_categoryLimits),
+    );
+
+    limits[categoryId] = limit;
+
+    _warned.removeWhere(
+      (item) => item.startsWith('$key-$categoryId-'),
+    );
+  }
   @override
   Future<ExpenseSaveResult> updateExpense(
     int id,
@@ -337,6 +367,9 @@ class MockExpenseRepository implements ExpenseRepository {
   }
 
   BudgetOverview _budgetOverview(DateTime month) {
+        final categoryLimits =
+        _categoryLimitOverrides['${month.year}-${month.month}'] ??
+        _categoryLimits;
     final items = _monthData(month.year, month.month);
     int spentOf(int? categoryId) => items
         .where((e) => categoryId == null || e.categoryId == categoryId)
@@ -350,7 +383,7 @@ class MockExpenseRepository implements ExpenseRepository {
         spent: spentOf(null),
       ),
       categories: [
-        for (final entry in _categoryLimits.entries)
+        for (final entry in categoryLimits.entries)
           BudgetLine(
             categoryId: entry.key,
             limit: entry.value,

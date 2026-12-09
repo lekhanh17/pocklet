@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/errors.dart';
 import '../../core/format.dart';
@@ -19,7 +20,101 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     DateTime.now().year,
     DateTime.now().month,
   );
+  bool _savingBudget = false;
+    Future<void> _editCategoryBudget(
+    BudgetLine line,
+    String name,
+  ) async {
+    final categoryId = line.categoryId;
+    if (categoryId == null || _savingBudget) return;
 
+    final month = _month;
+    final formKey = GlobalKey<FormState>();
+    int? enteredLimit;
+
+    final result = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Điều chỉnh hạn mức $name'),
+        content: Form(
+          key: formKey,
+          child: TextFormField(
+            initialValue: line.limit.toString(),
+            keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+            ],
+            decoration: const InputDecoration(
+              labelText: 'Hạn mức mới',
+              suffixText: '₫',
+              border: OutlineInputBorder(),
+            ),
+            validator: (value) {
+              final amount = int.tryParse(value ?? '');
+
+              if (amount == null ||
+                  amount < 1 ||
+                  amount > 1000000000) {
+                return 'Nhập từ 1 đến 1.000.000.000 ₫';
+              }
+
+              return null;
+            },
+            onSaved: (value) {
+              enteredLimit = int.parse(value!);
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) {
+                formKey.currentState!.save();
+                Navigator.pop(dialogContext, enteredLimit);
+              }
+            },
+            child: const Text('Lưu'),
+          ),
+        ],
+      ),
+    );
+
+    if (result == null || !mounted) return;
+
+    setState(() => _savingBudget = true);
+
+    try {
+      await ref.read(expenseRepositoryProvider).setCategoryBudget(
+            month,
+            categoryId,
+            result,
+          );
+
+      if (!mounted) return;
+
+      refreshExpenseData(ref);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Đã cập nhật hạn mức')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Không lưu được. ${friendlyError(e)}'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _savingBudget = false);
+      }
+    }
+  }
   void _changeMonth(int offset) {
     setState(() {
       _month = DateTime(_month.year, _month.month + offset);
@@ -200,6 +295,17 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                   ? 'Còn lại: ${formatVnd(line.remaining)}'
                   : 'Vượt: ${formatVnd(-line.remaining)}',
             ),
+                        if (line.categoryId != null)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: _savingBudget
+                      ? null
+                      : () => _editCategoryBudget(line, title),
+                  icon: const Icon(Icons.edit_outlined, size: 16),
+                  label: const Text('Điều chỉnh hạn mức'),
+                ),
+              ),
           ],
         ),
       ),
