@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../stats/stats_screen.dart';
 
 import '../../core/theme.dart';
 import '../../providers/app_providers.dart';
@@ -28,13 +29,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   static const _tabs = [
     TodayScreen(),
-    CalendarScreen(),
-    SizedBox.shrink(), // nut Chup khong co man rieng
-    ComingSoonScreen(
-      title: 'Thống kê',
-      icon: Icons.pie_chart_outline,
-      requirements: 'FR-20, FR-21',
-    ),
+      CalendarScreen(),
+      SizedBox.shrink(), // nut Chup khong co man rieng
+      StatsScreen(),
     ComingSoonScreen(
       title: 'Ngân sách',
       icon: Icons.account_balance_wallet_outlined,
