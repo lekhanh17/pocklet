@@ -13,11 +13,14 @@ import 'expense_repository.dart';
 /// Du lieu mau de lam giao dien truoc khi co API.
 /// Sinh ngau nhien nhung co dinh theo thang (cung seed), tu ngay 1 den hom nay.
 class MockExpenseRepository implements ExpenseRepository {
+  
   MockExpenseRepository({DateTime Function()? clock})
       : _clock = clock ?? DateTime.now;
 
   final DateTime Function() _clock;
   final Map<String, List<Expense>> _cache = {};
+    final List<ExpenseCategory> _customCategories = [];
+  int _nextCategoryId = 100;
 
   /// "nam-thang" -> ngay cuoi cung da sinh du lieu mau cua thang do.
   final Map<String, DateTime> _generatedUntil = {};
@@ -70,10 +73,126 @@ class MockExpenseRepository implements ExpenseRepository {
   static const _categoryLimits = {1: 1500000, 2: 800000, 3: 2500000, 5: 250000};
     final Map<String, Map<int, int>> _categoryLimitOverrides = {};
 
-  @override
+    @override
   Future<List<ExpenseCategory>> getCategories() async {
     await Future<void>.delayed(_latency);
-    return defaultCategories;
+
+    return [
+      ...defaultCategories,
+      ..._customCategories,
+    ];
+  }
+    String _validateCategoryName(String name, {int? exceptId}) {
+    final cleaned = name.trim();
+
+    if (cleaned.isEmpty || cleaned.length > 50) {
+      throw ArgumentError('Tên danh mục phải có từ 1 đến 50 ký tự');
+    }
+
+    final duplicated = [
+      ...defaultCategories,
+      ..._customCategories,
+    ].any(
+      (category) =>
+          category.id != exceptId &&
+          category.name.toLowerCase() == cleaned.toLowerCase(),
+    );
+
+    if (duplicated) {
+      throw ArgumentError('Tên danh mục đã tồn tại');
+    }
+
+    return cleaned;
+  }
+
+  @override
+  Future<void> addCategory(String name) async {
+    await Future<void>.delayed(_latency);
+
+    final cleaned = _validateCategoryName(name);
+
+    _customCategories.add(
+      ExpenseCategory(
+        id: _nextCategoryId++,
+        name: cleaned,
+        iconName: 'more_horiz',
+        colorHex: '#78716C',
+        isDefault: false,
+      ),
+    );
+  }
+
+  @override
+  Future<void> updateCategory(int id, String name) async {
+    await Future<void>.delayed(_latency);
+
+    if (defaultCategories.any((category) => category.id == id)) {
+      throw StateError('Không được sửa danh mục mặc định');
+    }
+
+    final index = _customCategories.indexWhere(
+      (category) => category.id == id,
+    );
+
+    if (index < 0) {
+      throw StateError('Không tìm thấy danh mục');
+    }
+
+    final cleaned = _validateCategoryName(name, exceptId: id);
+    final original = _customCategories[index];
+
+    _customCategories[index] = ExpenseCategory(
+      id: original.id,
+      name: cleaned,
+      iconName: original.iconName,
+      colorHex: original.colorHex,
+      isDefault: false,
+    );
+  }
+
+  @override
+  Future<void> deleteCategory(int id) async {
+    await Future<void>.delayed(_latency);
+
+    if (defaultCategories.any((category) => category.id == id)) {
+      throw StateError('Không được xóa danh mục mặc định');
+    }
+
+    final index = _customCategories.indexWhere(
+      (category) => category.id == id,
+    );
+
+    if (index < 0) {
+      throw StateError('Không tìm thấy danh mục');
+    }
+
+    // Chuyển khoản chi sang danh mục Khác, ID = 8.
+    for (final expenses in _cache.values) {
+      for (var i = 0; i < expenses.length; i++) {
+        final expense = expenses[i];
+        if (expense.categoryId != id) continue;
+
+        expenses[i] = Expense(
+          id: expense.id,
+          categoryId: 8,
+          amount: expense.amount,
+          spentAt: expense.spentAt,
+          note: expense.note,
+          photos: expense.photos,
+        );
+      }
+    }
+
+    // Bỏ ngân sách và trạng thái cảnh báo của danh mục bị xóa.
+    for (final limits in _categoryLimitOverrides.values) {
+      limits.remove(id);
+    }
+
+    _warned.removeWhere(
+      (key) => key.contains('-$id-'),
+    );
+
+    _customCategories.removeAt(index);
   }
 
   @override
@@ -139,6 +258,11 @@ class MockExpenseRepository implements ExpenseRepository {
     }
     if (draft.spentAt.isAfter(_clock().add(const Duration(minutes: 1)))) {
       throw ArgumentError('Không chọn được thời điểm sau hiện tại');
+    }
+        final categories = await getCategories();
+
+    if (!categories.any((c) => c.id == draft.categoryId)) {
+      throw ArgumentError('Danh mục không tồn tại');
     }
 
     final expense = Expense(
@@ -218,7 +342,9 @@ class MockExpenseRepository implements ExpenseRepository {
       throw ArgumentError('Không chọn được thời điểm sau hiện tại');
     }
 
-    if (!defaultCategories.any((c) => c.id == draft.categoryId)) {
+        final categories = await getCategories();
+
+    if (!categories.any((c) => c.id == draft.categoryId)) {
       throw ArgumentError('Danh mục không tồn tại');
     }
 

@@ -15,7 +15,11 @@ abstract class ExpenseRepository {
 
   /// GET /api/categories
   Future<List<ExpenseCategory>> getCategories();
+  Future<void> addCategory(String name);
 
+  Future<void> updateCategory(int id, String name);
+
+  Future<void> deleteCategory(int id);
   /// GET /api/expenses?from=yyyy-MM-dd&to=yyyy-MM-dd
   /// Tinh ca hai dau, ket qua moi nhat truoc.
   Future<List<Expense>> getExpenses({

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../categories/categories_screen.dart';
 
 import '../../providers/app_providers.dart';
 
@@ -65,8 +66,22 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         : name.trim().split(RegExp(r'\s+')).last.substring(0, 1).toUpperCase();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Tài khoản')),
-      body: ListView(
+      appBar: AppBar(
+        title: const Text('Tài khoản'),
+        actions: [
+          IconButton(
+            tooltip: 'Quản lý danh mục',
+            icon: const Icon(Icons.category_outlined),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const CategoriesScreen(),
+                ),
+              );
+            },
+          ),
+        ],
+      ),      body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           Center(
