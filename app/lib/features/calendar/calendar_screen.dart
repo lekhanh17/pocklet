@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../expense_form/add_expense_screen.dart';
+import '../search/search_screen.dart';
 
 import '../../core/coming_soon.dart';
 import '../../core/date_utils.dart';
@@ -51,9 +52,14 @@ class CalendarScreen extends ConsumerWidget {
             actions: [
               IconButton(
                 tooltip: 'Tìm kiếm',
-                // TODO(FR-23): mo man Tim kiem
-                onPressed: () => showComingSoon(context, 'Tìm kiếm'),
-                icon: const Icon(Icons.search),
+                // mo man Tim kiem
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => SearchScreen(month: month),
+                    ),
+                  );
+                },                icon: const Icon(Icons.search),
               ),
               const SizedBox(width: AppSpacing.xs),
             ],
@@ -678,7 +684,7 @@ class _NoPhotoRow extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
                   ),
-                  // TODO(FR-10): them anh cho khoan chi
+                  // them anh cho khoan chi
                   onPressed: () {
                     Navigator.of(context).push(
                       MaterialPageRoute<ExpenseSaveResult>(
