@@ -10,6 +10,8 @@ import '../models/expense.dart';
 /// ApiExpenseRepository implements ExpenseRepository va doi mot dong
 /// trong lib/providers/app_providers.dart.
 abstract class ExpenseRepository {
+    /// Xóa một ảnh, giữ nguyên khoản chi.
+  Future<void> deletePhoto(int photoId);
   /// GET /api/categories
   Future<List<ExpenseCategory>> getCategories();
 

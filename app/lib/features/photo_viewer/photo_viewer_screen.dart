@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../core/coming_soon.dart';
 import '../../core/theme.dart';
+import '../../core/errors.dart';
 import '../../models/expense.dart';
 import '../../providers/app_providers.dart';
 import '../../widgets/photo_thumb.dart';
 
 /// Xem anh toan man hinh: nen den, vuot qua lai, chum hai ngon de phong (FR-11).
-class PhotoViewerScreen extends StatefulWidget {
+class PhotoViewerScreen extends ConsumerStatefulWidget {
   const PhotoViewerScreen({
     super.key,
     required this.photos,
@@ -33,11 +32,12 @@ class PhotoViewerScreen extends StatefulWidget {
     );
   }
 
-  @override
-  State<PhotoViewerScreen> createState() => _PhotoViewerScreenState();
+     @override
+  ConsumerState<PhotoViewerScreen> createState() =>
+      _PhotoViewerScreenState();
 }
-
-class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
+class _PhotoViewerScreenState
+    extends ConsumerState<PhotoViewerScreen> {
   // Chan vi tri mo dau trong khoang hop le (tranh loi khi danh sach anh thay doi).
   late int _index = widget.photos.isEmpty
       ? 0
@@ -46,7 +46,59 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
 
   /// Dang phong to anh: khoa vuot trang de keo xem anh khong bi nhay sang anh khac.
   bool _zoomed = false;
+  bool _deleting = false;
 
+  Future<void> _deleteCurrentPhoto() async {
+    if (_deleting || widget.photos.isEmpty) return;
+
+    final photo = widget.photos[_index];
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Xóa ảnh?'),
+        content: const Text(
+          'Ảnh sẽ được bỏ khỏi khoản chi. '
+          'Thông tin khoản chi vẫn được giữ nguyên.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Xóa'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _deleting = true);
+
+    try {
+      await ref
+          .read(expenseRepositoryProvider)
+          .deletePhoto(photo.id);
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() => _deleting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Không xóa được ảnh. ${friendlyError(e)}'),
+        ),
+      );
+      return;
+    }
+
+    if (!mounted) return;
+
+    refreshExpenseData(ref);
+    Navigator.of(context).pop();
+  }
   @override
   void dispose() {
     _controller.dispose();
@@ -73,8 +125,9 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
             color: AppColors.primaryOnDark,
             icon: const Icon(Icons.delete_outline),
             // TODO(FR-12): goi DELETE /api/photos/{id}
-            onPressed: () => showComingSoon(context, 'Xoá ảnh'),
-          ),
+onPressed: _deleting || photos.isEmpty
+    ? null
+    : _deleteCurrentPhoto,          ),
         ],
       ),
       body: PageView.builder(

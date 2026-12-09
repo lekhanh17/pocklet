@@ -282,7 +282,33 @@ class MockExpenseRepository implements ExpenseRepository {
     }
     throw StateError('Không tìm thấy khoản chi $expenseId'); // API tra 404
   }
+  @override
+  Future<void> deletePhoto(int photoId) async {
+    await Future<void>.delayed(_latency);
 
+    for (final list in _cache.values) {
+      final index = list.indexWhere(
+        (expense) => expense.photos.any(
+          (photo) => photo.id == photoId,
+        ),
+      );
+
+      if (index < 0) continue;
+
+      final expense = list[index];
+
+      // Tạo danh sách ảnh mới, bỏ ảnh có ID cần xóa.
+      final remainingPhotos = expense.photos
+          .where((photo) => photo.id != photoId)
+          .toList();
+
+      list[index] = expense.copyWith(photos: remainingPhotos);
+      _photoPaths.remove(photoId);
+      return;
+    }
+
+    throw StateError('Không tìm thấy ảnh');
+  }
   @override
   ImageProvider? photoImage(int photoId) {
     final path = _photoPaths[photoId];
