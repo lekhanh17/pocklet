@@ -33,7 +33,8 @@ Future<File> compressPhoto(String sourcePath) async {
   final bytes = await File(sourcePath).readAsBytes();
   final output = await compute(_compressBytes, bytes);
   if (output == null) {
-    throw const PhotoUnreadableException('Ảnh không đọc được hoặc định dạng không hỗ trợ');
+    throw const PhotoUnreadableException(
+        'Ảnh không đọc được hoặc định dạng không hỗ trợ');
   }
   final target = File('$sourcePath.pocklet.jpg');
   return target.writeAsBytes(output, flush: true);

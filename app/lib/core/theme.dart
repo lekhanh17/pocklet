@@ -84,33 +84,61 @@ class AppText {
   AppText._();
 
   static const displayLg = TextStyle(
-    fontSize: 40, fontWeight: FontWeight.w800, height: 1.1, color: AppColors.ink,
+    fontSize: 40,
+    fontWeight: FontWeight.w800,
+    height: 1.1,
+    color: AppColors.ink,
   );
   static const displayMd = TextStyle(
-    fontSize: 32, fontWeight: FontWeight.w800, height: 1.2, color: AppColors.ink,
+    fontSize: 32,
+    fontWeight: FontWeight.w800,
+    height: 1.2,
+    color: AppColors.ink,
   );
   static const tagline = TextStyle(
-    fontSize: 20, fontWeight: FontWeight.w800, height: 1.2, color: AppColors.ink,
+    fontSize: 20,
+    fontWeight: FontWeight.w800,
+    height: 1.2,
+    color: AppColors.ink,
   );
   static const bodyStrong = TextStyle(
-    fontSize: 17, fontWeight: FontWeight.w700, height: 1.25, color: AppColors.ink,
+    fontSize: 17,
+    fontWeight: FontWeight.w700,
+    height: 1.25,
+    color: AppColors.ink,
   );
   static const body = TextStyle(
-    fontSize: 17, fontWeight: FontWeight.w400, height: 1.45, color: AppColors.ink,
+    fontSize: 17,
+    fontWeight: FontWeight.w400,
+    height: 1.45,
+    color: AppColors.ink,
   );
   static const caption = TextStyle(
-    fontSize: 14, fontWeight: FontWeight.w400, height: 1.4, color: AppColors.ink,
+    fontSize: 14,
+    fontWeight: FontWeight.w400,
+    height: 1.4,
+    color: AppColors.ink,
   );
   static const captionStrong = TextStyle(
-    fontSize: 14, fontWeight: FontWeight.w700, height: 1.3, color: AppColors.ink,
+    fontSize: 14,
+    fontWeight: FontWeight.w700,
+    height: 1.3,
+    color: AppColors.ink,
   );
   static const finePrint = TextStyle(
-    fontSize: 12, fontWeight: FontWeight.w400, height: 1.15, color: AppColors.ink,
+    fontSize: 12,
+    fontWeight: FontWeight.w400,
+    height: 1.15,
+    color: AppColors.ink,
   );
+
   /// Chu nho nhat cho phep (NFR-07: tu 12 sp). Dong sat (1.15) va gian chu am nhe
   /// de chip so tien tren o lich van vua o 5 inch.
   static const micro = TextStyle(
-    fontSize: 12, fontWeight: FontWeight.w400, height: 1.15, letterSpacing: -0.12,
+    fontSize: 12,
+    fontWeight: FontWeight.w400,
+    height: 1.15,
+    letterSpacing: -0.12,
     color: AppColors.ink,
   );
 }
@@ -227,7 +255,8 @@ ThemeData buildAppTheme() {
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
         shape: const WidgetStatePropertyAll(StadiumBorder()),
-        side: const WidgetStatePropertyAll(BorderSide(color: AppColors.hairline)),
+        side:
+            const WidgetStatePropertyAll(BorderSide(color: AppColors.hairline)),
         overlayColor: const WidgetStatePropertyAll(Colors.transparent),
         textStyle: WidgetStatePropertyAll(text.bodySmall),
         backgroundColor: WidgetStateProperty.resolveWith(

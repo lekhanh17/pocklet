@@ -56,7 +56,9 @@ class _BudgetGoalSheetState extends ConsumerState<_BudgetGoalSheet> {
     if (_amount <= 0 || _saving) return;
     setState(() => _saving = true);
     try {
-      await ref.read(expenseRepositoryProvider).setMonthlyBudget(widget.month, _amount);
+      await ref
+          .read(expenseRepositoryProvider)
+          .setMonthlyBudget(widget.month, _amount);
       if (!mounted) return;
       refreshExpenseData(ref);
       Navigator.of(context).pop();
@@ -75,10 +77,12 @@ class _BudgetGoalSheetState extends ConsumerState<_BudgetGoalSheet> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
+          padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
           child: Column(
             children: [
-              Text('Mục tiêu chi tháng ${widget.month.month}', style: AppText.tagline),
+              Text('Mục tiêu chi tháng ${widget.month.month}',
+                  style: AppText.tagline),
               const SizedBox(height: AppSpacing.xxs),
               Text(
                 'Chi đúng nhịp mục tiêu thì bạn đồng hành sẽ luôn khoẻ mạnh.',
@@ -96,11 +100,14 @@ class _BudgetGoalSheetState extends ConsumerState<_BudgetGoalSheet> {
                     Text(
                       formatGrouped(_amount),
                       style: AppText.displayLg.copyWith(
-                        color: _amount == 0 ? AppColors.inkMuted48 : AppColors.ink,
+                        color:
+                            _amount == 0 ? AppColors.inkMuted48 : AppColors.ink,
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Text('₫', style: AppText.tagline.copyWith(color: AppColors.inkMuted48)),
+                    Text('₫',
+                        style: AppText.tagline
+                            .copyWith(color: AppColors.inkMuted48)),
                   ],
                 ),
               ),
@@ -117,14 +124,19 @@ class _BudgetGoalSheetState extends ConsumerState<_BudgetGoalSheet> {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: _amount == preset ? AppColors.primary : AppColors.canvas,
+                          color: _amount == preset
+                              ? AppColors.primary
+                              : AppColors.canvas,
                           borderRadius: BorderRadius.circular(AppRadius.pill),
-                          border: Border.all(color: AppColors.roomBorder, width: 1.5),
+                          border: Border.all(
+                              color: AppColors.roomBorder, width: 1.5),
                         ),
                         child: Text(
                           formatShort(preset),
                           style: AppText.captionStrong.copyWith(
-                            color: _amount == preset ? Colors.white : AppColors.ink,
+                            color: _amount == preset
+                                ? Colors.white
+                                : AppColors.ink,
                           ),
                         ),
                       ),

@@ -187,7 +187,8 @@ class PetPainter extends CustomPainter {
     _drawFeet(canvas, cx, cy, ry, w, fill, stroke);
 
     // Than
-    final bodyRect = Rect.fromCenter(center: Offset(cx, cy), width: rx * 2, height: ry * 2);
+    final bodyRect =
+        Rect.fromCenter(center: Offset(cx, cy), width: rx * 2, height: ry * 2);
     canvas.drawOval(bodyRect, fill);
     canvas.drawOval(bodyRect, stroke);
 
@@ -212,7 +213,8 @@ class PetPainter extends CustomPainter {
   // Than va chi tiet
   // ---------------------------------------------------------------------------
 
-  void _drawTail(Canvas canvas, double cx, double cy, double rx, double ry, Paint fill, Paint stroke) {
+  void _drawTail(Canvas canvas, double cx, double cy, double rx, double ry,
+      Paint fill, Paint stroke) {
     final x = cx + rx - 2;
     switch (kind) {
       case PetKind.pig:
@@ -226,36 +228,45 @@ class PetPainter extends CustomPainter {
           ..moveTo(x - 4, cy + ry * 0.5)
           ..quadraticBezierTo(x + 16, cy + ry * 0.3, x + 12, cy - ry * 0.6)
           ..quadraticBezierTo(x + 10, cy - ry * 0.9, x + 6, cy - ry * 0.8);
-        canvas.drawPath(path, Paint()
-          ..color = _outline
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 9
-          ..strokeCap = StrokeCap.round);
-        canvas.drawPath(path, Paint()
-          ..color = fill.color
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 5
-          ..strokeCap = StrokeCap.round);
+        canvas.drawPath(
+            path,
+            Paint()
+              ..color = _outline
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 9
+              ..strokeCap = StrokeCap.round);
+        canvas.drawPath(
+            path,
+            Paint()
+              ..color = fill.color
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 5
+              ..strokeCap = StrokeCap.round);
       case PetKind.dog:
         // Vay duoi theo nhip tho; doi lả thi duoi cup xuong
         final wag = _droopy ? 10.0 : (breath - 0.5) * 10;
         final path = Path()
           ..moveTo(x - 3, cy + 4)
           ..quadraticBezierTo(x + 9, cy + 2, x + 12, cy - 10 + wag);
-        canvas.drawPath(path, Paint()
-          ..color = _outline
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 9
-          ..strokeCap = StrokeCap.round);
-        canvas.drawPath(path, Paint()
-          ..color = fill.color
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 5
-          ..strokeCap = StrokeCap.round);
+        canvas.drawPath(
+            path,
+            Paint()
+              ..color = _outline
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 9
+              ..strokeCap = StrokeCap.round);
+        canvas.drawPath(
+            path,
+            Paint()
+              ..color = fill.color
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 5
+              ..strokeCap = StrokeCap.round);
     }
   }
 
-  void _drawFeet(Canvas canvas, double cx, double cy, double ry, double w, Paint fill, Paint stroke) {
+  void _drawFeet(Canvas canvas, double cx, double cy, double ry, double w,
+      Paint fill, Paint stroke) {
     final bottom = cy + ry;
     if (kind == PetKind.pig) {
       for (final dx in const [-24.0, -11.0, 5.0, 18.0]) {
@@ -268,14 +279,16 @@ class PetPainter extends CustomPainter {
       }
     } else {
       for (final dx in const [-13.0, 13.0]) {
-        final r = Rect.fromCenter(center: Offset(cx + dx * w, bottom - 1), width: 16, height: 10);
+        final r = Rect.fromCenter(
+            center: Offset(cx + dx * w, bottom - 1), width: 16, height: 10);
         canvas.drawOval(r, fill);
         canvas.drawOval(r, stroke);
       }
     }
   }
 
-  void _drawPigEars(Canvas canvas, double cx, double top, double w, Paint fill, Paint stroke) {
+  void _drawPigEars(Canvas canvas, double cx, double top, double w, Paint fill,
+      Paint stroke) {
     for (final side in const [-1.0, 1.0]) {
       canvas.save();
       canvas.translate(cx + side * 21 * w, top + 4);
@@ -297,7 +310,8 @@ class PetPainter extends CustomPainter {
     );
   }
 
-  void _drawCatEars(Canvas canvas, double cx, double top, double w, Paint fill, Paint stroke) {
+  void _drawCatEars(Canvas canvas, double cx, double top, double w, Paint fill,
+      Paint stroke) {
     for (final side in const [-1.0, 1.0]) {
       final droop = _droopy ? 5.0 : 0.0;
       final outer = Path()
@@ -327,8 +341,10 @@ class PetPainter extends CustomPainter {
   }
 
   /// Tai cup hai ben dau; met / doi thi rủ thang xuong.
-  void _drawDogEars(Canvas canvas, double cx, double top, double w, Paint stroke) {
-    final ear = Paint()..color = Color.lerp(_accentColor, _bodyColor, _droopy ? 0.3 : 0)!;
+  void _drawDogEars(
+      Canvas canvas, double cx, double top, double w, Paint stroke) {
+    final ear = Paint()
+      ..color = Color.lerp(_accentColor, _bodyColor, _droopy ? 0.3 : 0)!;
     for (final side in const [-1.0, 1.0]) {
       canvas.save();
       canvas.translate(cx + side * 27 * w, top + 6);
@@ -341,26 +357,34 @@ class PetPainter extends CustomPainter {
   }
 
   /// Vong co do co the dong xu vang (hop chu de tiet kiem).
-  void _drawCollar(Canvas canvas, double cx, double cy, double rx, Paint stroke) {
+  void _drawCollar(
+      Canvas canvas, double cx, double cy, double rx, Paint stroke) {
     final band = Path()
       ..moveTo(cx - rx * 0.82, cy + 11)
       ..quadraticBezierTo(cx, cy + 23, cx + rx * 0.82, cy + 11);
-    canvas.drawPath(band, Paint()
-      ..color = _outline
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 6.4
-      ..strokeCap = StrokeCap.round);
-    canvas.drawPath(band, Paint()
-      ..color = _collar
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.6
-      ..strokeCap = StrokeCap.round);
+    canvas.drawPath(
+        band,
+        Paint()
+          ..color = _outline
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 6.4
+          ..strokeCap = StrokeCap.round);
+    canvas.drawPath(
+        band,
+        Paint()
+          ..color = _collar
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.6
+          ..strokeCap = StrokeCap.round);
     final tag = Offset(cx, cy + 21);
     canvas.drawCircle(tag, 4.6, Paint()..color = _coinTag);
-    canvas.drawCircle(tag, 4.6, Paint()
-      ..color = _outline
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6);
+    canvas.drawCircle(
+        tag,
+        4.6,
+        Paint()
+          ..color = _outline
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6);
   }
 
   // ---------------------------------------------------------------------------
@@ -391,7 +415,8 @@ class PetPainter extends CustomPainter {
         }
       case PetMood.starving:
         for (final x in [left, right]) {
-          canvas.drawLine(Offset(x - 4, eyeY + 1), Offset(x + 4, eyeY + 1), line);
+          canvas.drawLine(
+              Offset(x - 4, eyeY + 1), Offset(x + 4, eyeY + 1), line);
         }
       default:
         final r = switch (mood) {
@@ -401,16 +426,21 @@ class PetPainter extends CustomPainter {
         };
         for (final x in [left, right]) {
           canvas.drawCircle(Offset(x, eyeY), r, eyePaint);
-          canvas.drawCircle(Offset(x + 1, eyeY - 1), 0.9, Paint()..color = const Color(0xFFFFFFFF));
+          canvas.drawCircle(Offset(x + 1, eyeY - 1), 0.9,
+              Paint()..color = const Color(0xFFFFFFFF));
         }
         if (mood == PetMood.tired) {
-          canvas.drawLine(Offset(left - 4, eyeY - 7), Offset(left + 3, eyeY - 5), line);
-          canvas.drawLine(Offset(right + 4, eyeY - 7), Offset(right - 3, eyeY - 5), line);
+          canvas.drawLine(
+              Offset(left - 4, eyeY - 7), Offset(left + 3, eyeY - 5), line);
+          canvas.drawLine(
+              Offset(right + 4, eyeY - 7), Offset(right - 3, eyeY - 5), line);
         }
     }
 
     // Ma hong khi vui
-    if (mood == PetMood.chubby || mood == PetMood.healthy || mood == PetMood.unknown) {
+    if (mood == PetMood.chubby ||
+        mood == PetMood.healthy ||
+        mood == PetMood.unknown) {
       for (final x in [cx - 25 * w, cx + 25 * w]) {
         canvas.drawOval(
           Rect.fromCenter(center: Offset(x, cy + 2), width: 9, height: 5),
@@ -432,7 +462,8 @@ class PetPainter extends CustomPainter {
       stroke.strokeWidth = 2.2;
       for (final dx in const [-3.5, 3.5]) {
         canvas.drawOval(
-          Rect.fromCenter(center: Offset(cx + dx, cy + 1), width: 3.2, height: 4.8),
+          Rect.fromCenter(
+              center: Offset(cx + dx, cy + 1), width: 3.2, height: 4.8),
           Paint()..color = _outline,
         );
       }
@@ -440,7 +471,10 @@ class PetPainter extends CustomPainter {
     } else if (kind == PetKind.dog) {
       // Mom kem + mui den
       canvas.drawOval(
-        Rect.fromCenter(center: Offset(cx, cy + 3), width: 27 * math.max(w, 0.75), height: 17),
+        Rect.fromCenter(
+            center: Offset(cx, cy + 3),
+            width: 27 * math.max(w, 0.75),
+            height: 17),
         Paint()..color = _dogMuzzle,
       );
       canvas.drawOval(
@@ -504,24 +538,29 @@ class PetPainter extends CustomPainter {
     }
     // Cho le luoi khi vui
     if (kind == PetKind.dog &&
-        (mood == PetMood.chubby || mood == PetMood.healthy || mood == PetMood.unknown)) {
+        (mood == PetMood.chubby ||
+            mood == PetMood.healthy ||
+            mood == PetMood.unknown)) {
       final tongue = RRect.fromRectAndCorners(
         Rect.fromCenter(center: Offset(cx, mouthY + 5), width: 7, height: 7),
         bottomLeft: const Radius.circular(4),
         bottomRight: const Radius.circular(4),
       );
       canvas.drawRRect(tongue, Paint()..color = _tongue);
-      canvas.drawRRect(tongue, Paint()
-        ..color = _outline
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4);
+      canvas.drawRRect(
+          tongue,
+          Paint()
+            ..color = _outline
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.4);
     }
     canvas.drawPath(mouth, line..strokeWidth = 2);
 
     // Giot mo hoi khi met / doi
     if (_droopy) {
       _drawSweat(canvas, Offset(cx + 30 * w, cy - 26));
-      if (mood == PetMood.starving) _drawSweat(canvas, Offset(cx - 33 * w, cy - 22));
+      if (mood == PetMood.starving)
+        _drawSweat(canvas, Offset(cx - 33 * w, cy - 22));
     }
   }
 

@@ -15,7 +15,8 @@ enum PetKind {
 /// Trang thai cua pet theo nhip chi trong thang.
 enum PetMood {
   /// Chua dat muc tieu thang.
-  unknown('Chờ mục tiêu', 'Đặt mục tiêu chi tháng này để nuôi mình nhé!', 0.9, 0.88),
+  unknown('Chờ mục tiêu', 'Đặt mục tiêu chi tháng này để nuôi mình nhé!', 0.9,
+      0.88),
 
   /// Nhip chi <= 80%.
   chubby('Béo tròn', 'No căng luôn! Tháng này bạn tiêu khéo quá.', 1.0, 1.0),

@@ -54,19 +54,21 @@ class AddExpenseScreen extends ConsumerStatefulWidget {
 
 class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
   late final List<_PendingPhoto> _photos = [
-    for (final path in widget.initialPhotos.take(maxPhotosPerExpense)) _PendingPhoto(path),
+    for (final path in widget.initialPhotos.take(maxPhotosPerExpense))
+      _PendingPhoto(path),
   ];
   late final _noteController = TextEditingController(
     text: widget.initialExpense?.note ?? widget.initialNote,
-  );  final _noteFocus = FocusNode();
+  );
+  final _noteFocus = FocusNode();
 
   bool get _isEditing => widget.initialExpense != null;
+    int get _existingPhotoCount =>
+      widget.initialExpense?.photos.length ?? 0;
 
-  late String _digits =
-      widget.initialExpense?.amount.toString() ?? '';
+  late String _digits = widget.initialExpense?.amount.toString() ?? '';
   late int? _categoryId = widget.initialExpense?.categoryId;
-  late DateTime _spentAt =
-      widget.initialExpense?.spentAt ?? DateTime.now();
+  late DateTime _spentAt = widget.initialExpense?.spentAt ?? DateTime.now();
   bool _saving = false;
 
   int get _amount => _digits.isEmpty ? 0 : int.parse(_digits);
@@ -109,8 +111,8 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
   // -------------------------------------------------------------------------
 
   Future<void> _addPhotos() async {
-    final remaining = maxPhotosPerExpense - _photos.length;
-    if (remaining <= 0) {
+    final remaining =
+        maxPhotosPerExpense - _existingPhotoCount - _photos.length;    if (remaining <= 0) {
       _showMessage('Tối đa $maxPhotosPerExpense ảnh mỗi khoản chi');
       return;
     }
@@ -123,12 +125,14 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_camera_outlined, color: AppColors.primary),
+              leading: const Icon(Icons.photo_camera_outlined,
+                  color: AppColors.primary),
               title: const Text('Chụp ảnh'),
               onTap: () => Navigator.pop(context, ImageSource.camera),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined, color: AppColors.primary),
+              leading: const Icon(Icons.photo_library_outlined,
+                  color: AppColors.primary),
               title: const Text('Chọn từ thư viện'),
               onTap: () => Navigator.pop(context, ImageSource.gallery),
             ),
@@ -159,7 +163,9 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       }
     } on PlatformException {
       // Thuong la chua cap quyen camera / thu vien anh
-      if (mounted) _showMessage('Không mở được ${source == ImageSource.camera ? 'camera' : 'thư viện ảnh'}. Kiểm tra quyền trong Cài đặt.');
+      if (mounted)
+        _showMessage(
+            'Không mở được ${source == ImageSource.camera ? 'camera' : 'thư viện ảnh'}. Kiểm tra quyền trong Cài đặt.');
       return;
     }
     if (!mounted || paths.isEmpty) return;
@@ -239,9 +245,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     setState(() => _saving = true);
 
     try {
-      await ref
-          .read(expenseRepositoryProvider)
-          .deleteExpense(expense.id);
+      await ref.read(expenseRepositoryProvider).deleteExpense(expense.id);
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -264,7 +268,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     final note = _noteController.text.trim();
     final ExpenseSaveResult result;
     try {
-            final draft = ExpenseDraft(
+      final draft = ExpenseDraft(
         categoryId: categoryId,
         amount: _amount,
         spentAt: _spentAt,
@@ -392,7 +396,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
           ),
           title: Text(_isEditing ? 'Sửa khoản chi' : 'Khoản chi mới'),
           actions: [
-                        if (_isEditing)
+            if (_isEditing)
               IconButton(
                 tooltip: 'Xóa khoản chi',
                 onPressed: _saving ? null : _deleteExpense,
@@ -402,7 +406,8 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
               padding: const EdgeInsets.only(right: AppSpacing.sm),
               child: FilledButton(
                 style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
                   minimumSize: const Size(64, 36),
                 ),
                 onPressed: _canSave ? _save : null,
@@ -425,32 +430,38 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md, AppSpacing.xs, AppSpacing.md, AppSpacing.lg,
+                  AppSpacing.md,
+                  AppSpacing.xs,
+                  AppSpacing.md,
+                  AppSpacing.lg,
                 ),
                 children: [
-                                    if (!_isEditing)
-                    _PhotoStrip(
-                      photos: _photos,
-                      enabled: !_saving,
-                      onAdd: _addPhotos,
-                      onRemove: (photo) =>
-                          setState(() => _photos.remove(photo)),
-                      onToggleReceipt: (photo) => setState(
-                        () => photo.isReceipt = !photo.isReceipt,
-                      ),
-                    ),
-                  if (_isEditing)
+                                    if (_isEditing) ...[
                     Text(
-                      'Ảnh hiện có được giữ nguyên. '
-                      'Phần quản lý ảnh sẽ được bổ sung riêng.',
+                      'Đã lưu $_existingPhotoCount ảnh. '
+                      'Ảnh mới sẽ được thêm khi bấm Lưu.',
                       style: AppText.caption,
                     ),
+                    const SizedBox(height: AppSpacing.sm),
+                  ],
+                  _PhotoStrip(
+                    photos: _photos,
+                    existingCount: _existingPhotoCount,
+                    enabled: !_saving,
+                    onAdd: _addPhotos,
+                    onRemove: (photo) =>
+                        setState(() => _photos.remove(photo)),
+                    onToggleReceipt: (photo) => setState(
+                      () => photo.isReceipt = !photo.isReceipt,
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.lg),
                   _AmountDisplay(amount: _amount),
                   const SizedBox(height: AppSpacing.lg),
                   Text(
                     'Danh mục',
-                    style: AppText.captionStrong.copyWith(color: AppColors.inkMuted48),
+                    style: AppText.captionStrong
+                        .copyWith(color: AppColors.inkMuted48),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   SectionCard(
@@ -475,7 +486,8 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                     child: Column(
                       children: [
                         _TimeRow(label: _spentAtLabel(), onTap: _pickDateTime),
-                        const Divider(height: 1, indent: 52, color: AppColors.hairline),
+                        const Divider(
+                            height: 1, indent: 52, color: AppColors.hairline),
                         _noteField(),
                       ],
                     ),
@@ -483,7 +495,8 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                 ],
               ),
             ),
-            if (!_noteFocus.hasFocus) AmountKeypad(onKey: _saving ? (_) {} : _onKey),
+            if (!_noteFocus.hasFocus)
+              AmountKeypad(onKey: _saving ? (_) {} : _onKey),
           ],
         ),
       ),
@@ -520,13 +533,17 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
 class _PhotoStrip extends StatelessWidget {
   const _PhotoStrip({
     required this.photos,
+    this.existingCount = 0,
     required this.enabled,
     required this.onAdd,
     required this.onRemove,
     required this.onToggleReceipt,
+    
   });
+  
 
   final List<_PendingPhoto> photos;
+    final int existingCount;
   final bool enabled;
   final VoidCallback onAdd;
   final ValueChanged<_PendingPhoto> onRemove;
@@ -534,14 +551,13 @@ class _PhotoStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final canAdd = photos.length < maxPhotosPerExpense;
-
+    final totalCount = existingCount + photos.length;
+    final canAdd = totalCount < maxPhotosPerExpense;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Ảnh (${photos.length}/$maxPhotosPerExpense)',
-          style: AppText.captionStrong.copyWith(color: AppColors.inkMuted48),
+'Ảnh ($totalCount/$maxPhotosPerExpense)',          style: AppText.captionStrong.copyWith(color: AppColors.inkMuted48),
         ),
         const SizedBox(height: AppSpacing.sm),
         SizedBox(
@@ -572,7 +588,8 @@ class _PhotoStrip extends StatelessWidget {
                         color: AppColors.primary,
                         radius: AppRadius.lg,
                         child: const Center(
-                          child: Icon(Icons.add_a_photo_outlined, color: AppColors.primary),
+                          child: Icon(Icons.add_a_photo_outlined,
+                              color: AppColors.primary),
                         ),
                       ),
                     ),
@@ -614,7 +631,8 @@ class _PhotoItem extends StatelessWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(AppRadius.lg),
                   // cacheWidth: khong giai ma anh 12 MP o kich thuoc goc
-                  child: Image.file(File(photo.path), fit: BoxFit.cover, cacheWidth: 300),
+                  child: Image.file(File(photo.path),
+                      fit: BoxFit.cover, cacheWidth: 300),
                 ),
                 Positioned(
                   top: 0,
@@ -634,7 +652,8 @@ class _PhotoItem extends StatelessWidget {
                             color: AppColors.chipTranslucent,
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(Icons.close, size: 16, color: AppColors.ink),
+                          child: const Icon(Icons.close,
+                              size: 16, color: AppColors.ink),
                         ),
                       ),
                     ),
@@ -649,12 +668,14 @@ class _PhotoItem extends StatelessWidget {
             semanticLabel: 'Đánh dấu là hoá đơn',
             onTap: enabled ? onToggleReceipt : null,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: 5),
+              padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.xs, vertical: 5),
               decoration: BoxDecoration(
                 color: photo.isReceipt ? AppColors.primary : AppColors.canvas,
                 borderRadius: BorderRadius.circular(AppRadius.pill),
                 border: Border.all(
-                  color: photo.isReceipt ? AppColors.primary : AppColors.hairline,
+                  color:
+                      photo.isReceipt ? AppColors.primary : AppColors.hairline,
                 ),
               ),
               child: Row(
@@ -663,14 +684,16 @@ class _PhotoItem extends StatelessWidget {
                   Icon(
                     Icons.receipt_long,
                     size: 12,
-                    color: photo.isReceipt ? Colors.white : AppColors.inkMuted48,
+                    color:
+                        photo.isReceipt ? Colors.white : AppColors.inkMuted48,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     'Hoá đơn',
                     style: AppText.finePrint.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: photo.isReceipt ? Colors.white : AppColors.inkMuted48,
+                      color:
+                          photo.isReceipt ? Colors.white : AppColors.inkMuted48,
                     ),
                   ),
                 ],
@@ -725,7 +748,8 @@ class _AmountDisplay extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              Text('₫', style: AppText.tagline.copyWith(color: AppColors.inkMuted48)),
+              Text('₫',
+                  style: AppText.tagline.copyWith(color: AppColors.inkMuted48)),
             ],
           ),
         ),

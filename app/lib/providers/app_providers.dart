@@ -30,7 +30,8 @@ class TodayNotifier extends Notifier<DateTime> {
     _midnight?.cancel();
     final now = DateTime.now();
     final next = DateTime(now.year, now.month, now.day + 1);
-    _midnight = Timer(next.difference(now) + const Duration(seconds: 1), refresh);
+    _midnight =
+        Timer(next.difference(now) + const Duration(seconds: 1), refresh);
   }
 
   /// Kiem tra lai ngay (goi khi app quay lai tu nen: timer co the bi tre khi may ngu).
@@ -41,7 +42,8 @@ class TodayNotifier extends Notifier<DateTime> {
   }
 }
 
-final todayProvider = NotifierProvider<TodayNotifier, DateTime>(TodayNotifier.new);
+final todayProvider =
+    NotifierProvider<TodayNotifier, DateTime>(TodayNotifier.new);
 
 // ---------------------------------------------------------------------------
 // Nguon du lieu
@@ -60,7 +62,8 @@ final categoriesProvider = FutureProvider<List<ExpenseCategory>>(
 );
 
 /// Tra cuu danh muc theo id.
-final categoryMapProvider = FutureProvider<Map<int, ExpenseCategory>>((ref) async {
+final categoryMapProvider =
+    FutureProvider<Map<int, ExpenseCategory>>((ref) async {
   final list = await ref.watch(categoriesProvider.future);
   return {for (final c in list) c.id: c};
 });
@@ -173,7 +176,8 @@ void followNewDay(WidgetRef ref, DateTime previous, DateTime today) {
 }
 
 /// Lich khong mo thang tuong lai: moi ngay trong do deu "chua toi".
-bool canShowMonth(DateTime month, DateTime today) => !monthOf(month).isAfter(monthOf(today));
+bool canShowMonth(DateTime month, DateTime today) =>
+    !monthOf(month).isAfter(monthOf(today));
 
 /// Doi thang tren Lich. Neu la thang hien tai thi chon hom nay,
 /// thang khac thi chon ngay 1.

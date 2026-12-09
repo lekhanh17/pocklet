@@ -97,7 +97,8 @@ class ExpenseDraft {
 
 /// Ket qua POST /api/expenses: khoan chi vua tao + canh bao ngan sach.
 class ExpenseSaveResult {
-  const ExpenseSaveResult({required this.expense, this.budgetAlerts = const []});
+  const ExpenseSaveResult(
+      {required this.expense, this.budgetAlerts = const []});
 
   final Expense expense;
   final List<BudgetAlert> budgetAlerts;

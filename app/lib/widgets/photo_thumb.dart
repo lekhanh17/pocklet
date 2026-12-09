@@ -63,7 +63,8 @@ class PhotoThumb extends ConsumerWidget {
           // Khong phong to qua kich thuoc goc (ResizeImage.allowUpscaling mac dinh false),
           // nen man xem anh toan man hinh van giai ma toi da 1280 px.
           final dpr = MediaQuery.devicePixelRatioOf(context);
-          final side = math.max(constraints.maxWidth, constraints.maxHeight * 2) * dpr;
+          final side =
+              math.max(constraints.maxWidth, constraints.maxHeight * 2) * dpr;
           final cacheWidth = side.isFinite && side >= 1 ? side.round() : null;
           return Image(
             image: ResizeImage.resizeIfNeeded(cacheWidth, null, image),
@@ -125,7 +126,8 @@ class _StripePainter extends CustomPainter {
     canvas.save();
     canvas.clipRect(rect);
     for (double x = -size.height; x < size.width; x += 14) {
-      canvas.drawLine(Offset(x, size.height), Offset(x + size.height, 0), stripe);
+      canvas.drawLine(
+          Offset(x, size.height), Offset(x + size.height, 0), stripe);
     }
     canvas.restore();
   }

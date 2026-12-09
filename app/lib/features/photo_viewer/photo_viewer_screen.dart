@@ -32,12 +32,11 @@ class PhotoViewerScreen extends ConsumerStatefulWidget {
     );
   }
 
-     @override
-  ConsumerState<PhotoViewerScreen> createState() =>
-      _PhotoViewerScreenState();
+  @override
+  ConsumerState<PhotoViewerScreen> createState() => _PhotoViewerScreenState();
 }
-class _PhotoViewerScreenState
-    extends ConsumerState<PhotoViewerScreen> {
+
+class _PhotoViewerScreenState extends ConsumerState<PhotoViewerScreen> {
   // Chan vi tri mo dau trong khoang hop le (tranh loi khi danh sach anh thay doi).
   late int _index = widget.photos.isEmpty
       ? 0
@@ -79,9 +78,7 @@ class _PhotoViewerScreenState
     setState(() => _deleting = true);
 
     try {
-      await ref
-          .read(expenseRepositoryProvider)
-          .deletePhoto(photo.id);
+      await ref.read(expenseRepositoryProvider).deletePhoto(photo.id);
     } catch (e) {
       if (!mounted) return;
 
@@ -99,6 +96,7 @@ class _PhotoViewerScreenState
     refreshExpenseData(ref);
     Navigator.of(context).pop();
   }
+
   @override
   void dispose() {
     _controller.dispose();
@@ -125,9 +123,8 @@ class _PhotoViewerScreenState
             color: AppColors.primaryOnDark,
             icon: const Icon(Icons.delete_outline),
             // TODO(FR-12): goi DELETE /api/photos/{id}
-onPressed: _deleting || photos.isEmpty
-    ? null
-    : _deleteCurrentPhoto,          ),
+            onPressed: _deleting || photos.isEmpty ? null : _deleteCurrentPhoto,
+          ),
         ],
       ),
       body: PageView.builder(
@@ -152,7 +149,8 @@ onPressed: _deleting || photos.isEmpty
 
 /// Mot anh co the chum de phong; bao ra ngoai khi dang phong hay da tra ve co goc.
 class _ZoomablePhoto extends ConsumerStatefulWidget {
-  const _ZoomablePhoto({super.key, required this.photo, required this.onZoomChanged});
+  const _ZoomablePhoto(
+      {super.key, required this.photo, required this.onZoomChanged});
 
   final ExpensePhoto photo;
   final ValueChanged<bool> onZoomChanged;
@@ -183,7 +181,8 @@ class _ZoomablePhotoState extends ConsumerState<_ZoomablePhoto> {
         ),
       ),
     );
-    final image = ref.watch(expenseRepositoryProvider).photoImage(widget.photo.id);
+    final image =
+        ref.watch(expenseRepositoryProvider).photoImage(widget.photo.id);
 
     return InteractiveViewer(
       transformationController: _transform,

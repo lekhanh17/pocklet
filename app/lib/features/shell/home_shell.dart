@@ -62,7 +62,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
     // Qua nua dem: Lich dang chon "hom nay" cu thi nhay sang hom nay moi.
     ref.listen<DateTime>(todayProvider, (previous, today) {
-      if (previous != null && previous != today) followNewDay(ref, previous, today);
+      if (previous != null && previous != today)
+        followNewDay(ref, previous, today);
     });
 
     return Scaffold(

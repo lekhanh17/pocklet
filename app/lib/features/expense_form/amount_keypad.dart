@@ -27,10 +27,18 @@ class AmountKeypad extends StatelessWidget {
   final ValueChanged<String> onKey;
 
   static const _keys = [
-    '1', '2', '3',
-    '4', '5', '6',
-    '7', '8', '9',
-    '000', '0', keypadDelete,
+    '1',
+    '2',
+    '3',
+    '4',
+    '5',
+    '6',
+    '7',
+    '8',
+    '9',
+    '000',
+    '0',
+    keypadDelete,
   ];
 
   @override
@@ -41,7 +49,10 @@ class AmountKeypad extends StatelessWidget {
         border: Border(top: BorderSide(color: AppColors.hairline)),
       ),
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.sm, AppSpacing.sm, AppSpacing.sm, AppSpacing.xs,
+        AppSpacing.sm,
+        AppSpacing.sm,
+        AppSpacing.sm,
+        AppSpacing.xs,
       ),
       child: SafeArea(
         top: false,
@@ -83,10 +94,12 @@ class _Key extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: isDelete
-            ? const Icon(Icons.backspace_outlined, color: AppColors.ink, size: 24)
+            ? const Icon(Icons.backspace_outlined,
+                color: AppColors.ink, size: 24)
             : Text(
                 value,
-                style: AppText.displayLg.copyWith(fontSize: 26, fontWeight: FontWeight.w400),
+                style: AppText.displayLg
+                    .copyWith(fontSize: 26, fontWeight: FontWeight.w400),
               ),
       ),
     );
