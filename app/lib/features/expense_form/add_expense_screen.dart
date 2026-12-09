@@ -38,6 +38,7 @@ class AddExpenseScreen extends ConsumerStatefulWidget {
     super.key,
     this.initialPhotos = const [],
     this.initialNote = '',
+    this.initialExpense,
   });
 
   /// Duong dan anh goc (chua nen) tu man Camera.
@@ -45,6 +46,7 @@ class AddExpenseScreen extends ConsumerStatefulWidget {
 
   /// Ghi chu da go tren anh o man Camera (kieu Locket).
   final String initialNote;
+  final Expense? initialExpense;
 
   @override
   ConsumerState<AddExpenseScreen> createState() => _AddExpenseScreenState();
@@ -54,12 +56,17 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
   late final List<_PendingPhoto> _photos = [
     for (final path in widget.initialPhotos.take(maxPhotosPerExpense)) _PendingPhoto(path),
   ];
-  late final _noteController = TextEditingController(text: widget.initialNote);
-  final _noteFocus = FocusNode();
+  late final _noteController = TextEditingController(
+    text: widget.initialExpense?.note ?? widget.initialNote,
+  );  final _noteFocus = FocusNode();
 
-  String _digits = '';
-  int? _categoryId;
-  DateTime _spentAt = DateTime.now();
+  bool get _isEditing => widget.initialExpense != null;
+
+  late String _digits =
+      widget.initialExpense?.amount.toString() ?? '';
+  late int? _categoryId = widget.initialExpense?.categoryId;
+  late DateTime _spentAt =
+      widget.initialExpense?.spentAt ?? DateTime.now();
   bool _saving = false;
 
   int get _amount => _digits.isEmpty ? 0 : int.parse(_digits);
@@ -203,6 +210,49 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
   // -------------------------------------------------------------------------
   // Luu (luong 4.1): luu khoan chi truoc, nen va tai tung anh sau
   // -------------------------------------------------------------------------
+  Future<void> _deleteExpense() async {
+    final expense = widget.initialExpense;
+    if (expense == null || _saving) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Xóa khoản chi?'),
+        content: const Text(
+          'Khoản chi và các ảnh đi kèm sẽ được xóa.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Xóa'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _saving = true);
+
+    try {
+      await ref
+          .read(expenseRepositoryProvider)
+          .deleteExpense(expense.id);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      _showMessage('Không xóa được khoản chi. ${friendlyError(e)}');
+      return;
+    }
+
+    if (!mounted) return;
+    refreshExpenseData(ref);
+    Navigator.of(context).pop();
+  }
 
   Future<void> _save() async {
     final categoryId = _categoryId;
@@ -214,12 +264,20 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     final note = _noteController.text.trim();
     final ExpenseSaveResult result;
     try {
-      result = await repo.addExpense(ExpenseDraft(
+            final draft = ExpenseDraft(
         categoryId: categoryId,
         amount: _amount,
         spentAt: _spentAt,
         note: note.isEmpty ? null : note,
-      ));
+      );
+
+      final original = widget.initialExpense;
+
+      if (original == null) {
+        result = await repo.addExpense(draft);
+      } else {
+        result = await repo.updateExpense(original.id, draft);
+      }
     } catch (e) {
       // NFR-08: giu nguyen du lieu tren form de thu lai
       if (!mounted) return;
@@ -332,8 +390,14 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
             onPressed: _saving ? null : () => Navigator.of(context).pop(),
             child: const Text('Huỷ'),
           ),
-          title: const Text('Khoản chi mới'),
+          title: Text(_isEditing ? 'Sửa khoản chi' : 'Khoản chi mới'),
           actions: [
+                        if (_isEditing)
+              IconButton(
+                tooltip: 'Xóa khoản chi',
+                onPressed: _saving ? null : _deleteExpense,
+                icon: const Icon(Icons.delete_outline),
+              ),
             Padding(
               padding: const EdgeInsets.only(right: AppSpacing.sm),
               child: FilledButton(
@@ -364,14 +428,23 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                   AppSpacing.md, AppSpacing.xs, AppSpacing.md, AppSpacing.lg,
                 ),
                 children: [
-                  _PhotoStrip(
-                    photos: _photos,
-                    enabled: !_saving,
-                    onAdd: _addPhotos,
-                    onRemove: (photo) => setState(() => _photos.remove(photo)),
-                    onToggleReceipt: (photo) =>
-                        setState(() => photo.isReceipt = !photo.isReceipt),
-                  ),
+                                    if (!_isEditing)
+                    _PhotoStrip(
+                      photos: _photos,
+                      enabled: !_saving,
+                      onAdd: _addPhotos,
+                      onRemove: (photo) =>
+                          setState(() => _photos.remove(photo)),
+                      onToggleReceipt: (photo) => setState(
+                        () => photo.isReceipt = !photo.isReceipt,
+                      ),
+                    ),
+                  if (_isEditing)
+                    Text(
+                      'Ảnh hiện có được giữ nguyên. '
+                      'Phần quản lý ảnh sẽ được bổ sung riêng.',
+                      style: AppText.caption,
+                    ),
                   const SizedBox(height: AppSpacing.lg),
                   _AmountDisplay(amount: _amount),
                   const SizedBox(height: AppSpacing.lg),

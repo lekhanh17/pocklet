@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../expense_form/add_expense_screen.dart';
 
 import '../../core/coming_soon.dart';
 import '../../core/date_utils.dart';
@@ -806,8 +807,16 @@ class _ExpenseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Pressable(
-      // TODO(FR-08): mo man Sua khoan chi
-      onTap: () => showComingSoon(context, 'Sửa khoản chi'),
+      //  mo man Sua khoan chi
+            onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<ExpenseSaveResult>(
+            builder: (_) => AddExpenseScreen(
+              initialExpense: expense,
+            ),
+          ),
+        );
+      },
       child: SizedBox(
         width: 140,
         child: Column(

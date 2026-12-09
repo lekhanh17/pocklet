@@ -151,6 +151,116 @@ class MockExpenseRepository implements ExpenseRepository {
     return ExpenseSaveResult(expense: expense, budgetAlerts: alerts);
   }
 
+    @override
+  Future<ExpenseSaveResult> updateExpense(
+    int id,
+    ExpenseDraft draft,
+  ) async {
+    await Future<void>.delayed(_latency);
+
+    // Kiểm tra dữ liệu trước khi thay đổi danh sách.
+    if (draft.amount < 1 || draft.amount > maxExpenseAmount) {
+      throw ArgumentError('Số tiền phải từ 1 đến 1.000.000.000 ₫');
+    }
+
+    if (draft.spentAt.isAfter(_clock().add(const Duration(minutes: 1)))) {
+      throw ArgumentError('Không chọn được thời điểm sau hiện tại');
+    }
+
+    if (!defaultCategories.any((c) => c.id == draft.categoryId)) {
+      throw ArgumentError('Danh mục không tồn tại');
+    }
+
+    // Tìm khoản chi và danh sách tháng đang chứa nó.
+    List<Expense>? source;
+    Expense? original;
+
+    for (final list in _cache.values) {
+      final index = list.indexWhere((e) => e.id == id);
+      if (index >= 0) {
+        source = list;
+        original = list[index];
+        break;
+      }
+    }
+
+    if (source == null || original == null) {
+      throw StateError('Không tìm thấy khoản chi');
+    }
+
+    // Chuẩn bị tháng đích trước khi chuyển khoản chi.
+    final target = _monthData(
+      draft.spentAt.year,
+      draft.spentAt.month,
+    );
+
+    final updated = Expense(
+      id: original.id,
+      categoryId: draft.categoryId,
+      amount: draft.amount,
+      spentAt: draft.spentAt,
+      note: draft.note,
+      photos: original.photos,
+    );
+
+    source.removeWhere((e) => e.id == id);
+    target.add(updated);
+    target.sort((a, b) => a.spentAt.compareTo(b.spentAt));
+
+    // Kiểm tra cảnh báo ngân sách giống thao tác thêm.
+    final overview = _budgetOverview(draft.spentAt);
+    final total = overview.total;
+    final alerts = <BudgetAlert>[];
+
+    for (final line in [
+      if (total != null) total,
+      ...overview.categories,
+    ]) {
+      if (line.categoryId != null &&
+          line.categoryId != draft.categoryId) {
+        continue;
+      }
+      if (line.level == BudgetLevel.normal) continue;
+
+      final key =
+          '${draft.spentAt.year}-${draft.spentAt.month}-'
+          '${line.categoryId}-${line.level.name}';
+
+      if (_warned.add(key)) {
+        alerts.add(BudgetAlert(
+          categoryId: line.categoryId,
+          level: line.level,
+          percent: line.percent,
+        ));
+      }
+    }
+
+    return ExpenseSaveResult(
+      expense: updated,
+      budgetAlerts: alerts,
+    );
+  }
+
+  @override
+  Future<void> deleteExpense(int id) async {
+    await Future<void>.delayed(_latency);
+
+    for (final list in _cache.values) {
+      final index = list.indexWhere((e) => e.id == id);
+      if (index < 0) continue;
+
+      // Bỏ liên kết ảnh khỏi dữ liệu mẫu.
+      for (final photo in list[index].photos) {
+        _photoPaths.remove(photo.id);
+      }
+
+      list.removeAt(index);
+      return;
+    }
+
+    throw StateError('Không tìm thấy khoản chi');
+  }
+
   @override
   Future<ExpensePhoto> uploadPhoto(
     int expenseId,

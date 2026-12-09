@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../expense_form/add_expense_screen.dart';
 
 import '../../core/coming_soon.dart';
 import '../../core/date_utils.dart';
@@ -561,8 +562,15 @@ class _PhotoTile extends StatelessWidget {
         // Cham ten: mo man Sua khoan chi
         Pressable(
           // TODO(FR-08): mo man Sua khoan chi
-          onTap: () => showComingSoon(context, 'Sửa khoản chi'),
-          child: Column(
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<ExpenseSaveResult>(
+            builder: (_) => AddExpenseScreen(
+              initialExpense: expense,
+            ),
+          ),
+        );
+      },          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
@@ -594,8 +602,15 @@ class _NoPhotoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Pressable(
       // TODO(FR-08): mo man Sua khoan chi
-      onTap: () => showComingSoon(context, 'Sửa khoản chi'),
-      child: Padding(
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<ExpenseSaveResult>(
+            builder: (_) => AddExpenseScreen(
+              initialExpense: expense,
+            ),
+          ),
+        );
+      },      child: Padding(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.md, AppSpacing.sm, AppSpacing.xxs, AppSpacing.sm,
         ),

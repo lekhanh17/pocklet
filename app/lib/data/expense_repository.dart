@@ -38,6 +38,11 @@ abstract class ExpenseRepository {
   /// POST /api/expenses
   /// Tra ve khoan chi vua tao va canh bao ngan sach (neu co).
   Future<ExpenseSaveResult> addExpense(ExpenseDraft draft);
+  /// Sửa khoản chi theo ID.
+Future<ExpenseSaveResult> updateExpense(int id, ExpenseDraft draft);
+
+/// Xóa khoản chi theo ID.
+Future<void> deleteExpense(int id);
 
   /// POST /api/expenses/{id}/photos (multipart: file, isReceipt)
   /// filePath la anh DA NEN theo BR-05.
