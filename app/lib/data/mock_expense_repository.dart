@@ -8,6 +8,7 @@ import '../models/budget.dart';
 import '../models/calendar.dart';
 import '../models/category.dart';
 import '../models/expense.dart';
+import '../models/income.dart';
 import 'expense_repository.dart';
 
 /// Du lieu mau de lam giao dien truoc khi co API.
@@ -519,6 +520,102 @@ class MockExpenseRepository implements ExpenseRepository {
           ),
       ],
     );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Khoan thu (du lieu mau: luong ngay 5, lam them ngay 20 moi thang)
+  // ---------------------------------------------------------------------------
+
+  final List<Income> _incomes = [];
+  final Set<String> _seededIncomes = {};
+  var _nextIncomeId = 1;
+
+  static const _sampleIncomes = [
+    (day: 5, hour: 9, amount: 8000000, source: 'Lương', note: null),
+    (day: 20, hour: 18, amount: 1500000, source: 'Làm thêm', note: 'Gia sư'),
+  ];
+
+  /// Them khoan thu mau cua cac thang trong khoang, chi nhung khoan da toi ngay.
+  void _seedIncomes(DateTime from, DateTime to) {
+    final now = _clock();
+    var m = monthOf(from);
+    final last = monthOf(to);
+    while (!m.isAfter(last)) {
+      for (final sample in _sampleIncomes) {
+        final key = '${m.year}-${m.month}-${sample.day}';
+        final at = DateTime(m.year, m.month, sample.day, sample.hour);
+        if (_seededIncomes.contains(key) || at.isAfter(now)) continue;
+        _seededIncomes.add(key);
+        _incomes.add(Income(
+          id: _nextIncomeId++,
+          amount: sample.amount,
+          receivedAt: at,
+          source: sample.source,
+          note: sample.note,
+        ));
+      }
+      m = DateTime(m.year, m.month + 1);
+    }
+  }
+
+  @override
+  Future<List<Income>> getIncomes({
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    await Future<void>.delayed(_latency);
+    _seedIncomes(from, to);
+    final start = dateOnly(from);
+    final end = DateTime(to.year, to.month, to.day + 1);
+    return _incomes
+        .where((i) => !i.receivedAt.isBefore(start) && i.receivedAt.isBefore(end))
+        .toList()
+      ..sort((a, b) => b.receivedAt.compareTo(a.receivedAt));
+  }
+
+  @override
+  Future<Income> addIncome(IncomeDraft draft) async {
+    await Future<void>.delayed(_latency);
+    validateIncomeDraft(draft, _clock());
+    final income = Income(
+      id: _nextIncomeId++,
+      amount: draft.amount,
+      receivedAt: draft.receivedAt,
+      source: draft.source.trim(),
+      note: _cleanNote(draft.note),
+    );
+    _incomes.add(income);
+    return income;
+  }
+
+  @override
+  Future<Income> updateIncome(int id, IncomeDraft draft) async {
+    await Future<void>.delayed(_latency);
+    validateIncomeDraft(draft, _clock());
+    final index = _incomes.indexWhere((i) => i.id == id);
+    if (index < 0) throw StateError('Không tìm thấy khoản thu'); // API tra 404
+    final income = Income(
+      id: id,
+      amount: draft.amount,
+      receivedAt: draft.receivedAt,
+      source: draft.source.trim(),
+      note: _cleanNote(draft.note),
+    );
+    _incomes[index] = income;
+    return income;
+  }
+
+  @override
+  Future<void> deleteIncome(int id) async {
+    await Future<void>.delayed(_latency);
+    final before = _incomes.length;
+    _incomes.removeWhere((i) => i.id == id);
+    if (_incomes.length == before) throw StateError('Không tìm thấy khoản thu');
+  }
+
+  static String? _cleanNote(String? note) {
+    final trimmed = note?.trim();
+    return trimmed == null || trimmed.isEmpty ? null : trimmed;
   }
 
   /// Du lieu cua mot thang (ca khoan chi nguoi dung vua them).

@@ -4,6 +4,7 @@ import '../models/budget.dart';
 import '../models/calendar.dart';
 import '../models/category.dart';
 import '../models/expense.dart';
+import '../models/income.dart';
 
 /// Lop trung gian giua giao dien va nguon du lieu.
 /// Hien tai dung MockExpenseRepository; khi API xong chi can viet
@@ -65,6 +66,22 @@ abstract class ExpenseRepository {
     String filePath, {
     bool isReceipt = false,
   });
+
+  /// GET /api/incomes?from=yyyy-MM-dd&to=yyyy-MM-dd
+  /// Khoan thu trong khoang ngay (tinh ca hai dau), moi nhat truoc.
+  Future<List<Income>> getIncomes({
+    required DateTime from,
+    required DateTime to,
+  });
+
+  /// POST /api/incomes
+  Future<Income> addIncome(IncomeDraft draft);
+
+  /// PUT /api/incomes/{id}
+  Future<Income> updateIncome(int id, IncomeDraft draft);
+
+  /// DELETE /api/incomes/{id}
+  Future<void> deleteIncome(int id);
 
   /// Nguon hien thi anh. Null thi giao dien ve khung soc thay the.
   /// Ban API: NetworkImage('$baseUrl/api/photos/$photoId',
