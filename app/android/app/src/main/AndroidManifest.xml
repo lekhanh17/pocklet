@@ -4,10 +4,12 @@
     <!-- FR-10: chup anh khoan chi -->
     <uses-permission android:name="android.permission.CAMERA"/>
 
+    <!-- API chay http (khong https) tren laptop: cho phep goi http -->
     <application
         android:label="pocklet"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"
