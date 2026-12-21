@@ -37,7 +37,7 @@ abstract class AuthRepository {
 
   void logout();
 
-  void updateDisplayName(String name);
+  Future<void> updateDisplayName(String name);
 
   Future<void> changePassword(
     String currentPassword,
@@ -123,7 +123,7 @@ class MockAuthRepository implements AuthRepository {
   }
 
   @override
-  void updateDisplayName(String name) {
+  Future<void> updateDisplayName(String name) async {
     final account = _accounts[_currentEmail];
     if (account == null) {
       throw StateError('Vui lòng đăng nhập');

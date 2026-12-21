@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../categories/categories_screen.dart';
 import 'change_password_screen.dart';
+import '../../core/errors.dart';
 import '../../data/auth_repository.dart';
 
 import '../../providers/app_providers.dart';
@@ -18,6 +19,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   late final TextEditingController _nameController;
   bool _editing = false;
+  bool _savingName = false;
 
   @override
   void initState() {
@@ -44,13 +46,31 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     setState(() => _editing = false);
   }
 
-  void _saveName() {
-    if (!_formKey.currentState!.validate()) return;
-    ref.read(authRepositoryProvider).updateDisplayName(_nameController.text);
+  Future<void> _saveName() async {
+    if (_savingName || !_formKey.currentState!.validate()) return;
+    setState(() => _savingName = true);
 
+    try {
+      // Ban API: PUT /api/me, loi (mat mang, ten sai) thi giu nguyen o nhap.
+      await ref
+          .read(authRepositoryProvider)
+          .updateDisplayName(_nameController.text);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _savingName = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(friendlyError(e))),
+      );
+      return;
+    }
+
+    if (!mounted) return;
     ref.read(currentUserNameProvider.notifier).updateName(_nameController.text);
 
-    setState(() => _editing = false);
+    setState(() {
+      _editing = false;
+      _savingName = false;
+    });
 
     FocusScope.of(context).unfocus();
 
@@ -222,7 +242,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                               ),
                               const SizedBox(width: 8),
                               FilledButton(
-                                onPressed: _saveName,
+                                onPressed: _savingName ? null : _saveName,
                                 child: const Text('Lưu'),
                               ),
                             ],

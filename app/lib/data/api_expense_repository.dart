@@ -1,0 +1,235 @@
+import 'package:flutter/painting.dart';
+
+import '../models/budget.dart';
+import '../models/calendar.dart';
+import '../models/category.dart';
+import '../models/expense.dart';
+import 'api_client.dart';
+import 'expense_repository.dart';
+
+/// Du lieu chi tieu that qua API (xem bang endpoint trong api/README.md).
+class ApiExpenseRepository implements ExpenseRepository {
+  ApiExpenseRepository(this._api);
+
+  final ApiClient _api;
+
+  /// Bieu tuong va mau mac dinh cho danh muc tu tao (giong ban mau).
+  static const _customIcon = 'more_horiz';
+  static const _customColor = '#78716C';
+
+  /// Danh muc lay lan gan nhat, dung khi doi ten (PUT can gui ca icon va mau).
+  final Map<int, ExpenseCategory> _categoryCache = {};
+
+  static String _two(int n) => n.toString().padLeft(2, '0');
+
+  /// yyyy-MM-dd
+  static String _day(DateTime d) => '${d.year}-${_two(d.month)}-${_two(d.day)}';
+
+  /// yyyy-MM
+  static String _month(DateTime d) => '${d.year}-${_two(d.month)}';
+
+  // ---------------------------------------------------------------------------
+  // Danh muc (FR-05, FR-06)
+  // ---------------------------------------------------------------------------
+
+  @override
+  Future<List<ExpenseCategory>> getCategories() async {
+    final list = await _api.get('/api/categories') as List<dynamic>;
+    final categories = list
+        .map((c) => ExpenseCategory.fromJson(c as Map<String, dynamic>))
+        .toList();
+    _categoryCache
+      ..clear()
+      ..addEntries(categories.map((c) => MapEntry(c.id, c)));
+    return categories;
+  }
+
+  @override
+  Future<void> addCategory(String name) async {
+    await _api.post('/api/categories', {
+      'name': _validateCategoryName(name),
+      'icon': _customIcon,
+      'color': _customColor,
+    });
+  }
+
+  @override
+  Future<void> updateCategory(int id, String name) async {
+    if (!_categoryCache.containsKey(id)) await getCategories();
+    final current = _categoryCache[id];
+    await _api.put('/api/categories/$id', {
+      'name': _validateCategoryName(name),
+      'icon': current?.iconName ?? _customIcon,
+      'color': current?.colorHex ?? _customColor,
+    });
+  }
+
+  /// Khoan chi cua danh muc bi xoa duoc server chuyen sang "Khác".
+  @override
+  Future<void> deleteCategory(int id) => _api.delete('/api/categories/$id');
+
+  String _validateCategoryName(String name) {
+    final cleaned = name.trim();
+    if (cleaned.isEmpty || cleaned.length > 50) {
+      throw ArgumentError('Tên danh mục phải có từ 1 đến 50 ký tự');
+    }
+    return cleaned;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Khoan chi (FR-07 den FR-09, FR-23)
+  // ---------------------------------------------------------------------------
+
+  /// Lay het cac trang (moi trang toi da 100 khoan), moi nhat truoc.
+  @override
+  Future<List<Expense>> getExpenses({
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    const pageSize = 100;
+    final result = <Expense>[];
+    var page = 1;
+    while (true) {
+      final json = await _api.get('/api/expenses', query: {
+        'from': _day(from),
+        'to': _day(to),
+        'page': page,
+        'pageSize': pageSize,
+      }) as Map<String, dynamic>;
+      final items = (json['items'] as List<dynamic>)
+          .map((e) => Expense.fromJson(e as Map<String, dynamic>))
+          .toList();
+      result.addAll(items);
+      final totalCount = (json['totalCount'] as num).toInt();
+      if (result.length >= totalCount || items.isEmpty) break;
+      page++;
+    }
+    return result;
+  }
+
+  @override
+  Future<ExpenseSaveResult> addExpense(ExpenseDraft draft) async {
+    _validateDraft(draft);
+    final json =
+        await _api.post('/api/expenses', draft.toJson()) as Map<String, dynamic>;
+    return ExpenseSaveResult.fromJson(json);
+  }
+
+  @override
+  Future<ExpenseSaveResult> updateExpense(int id, ExpenseDraft draft) async {
+    _validateDraft(draft);
+    final json = await _api.put('/api/expenses/$id', draft.toJson())
+        as Map<String, dynamic>;
+    return ExpenseSaveResult.fromJson(json);
+  }
+
+  /// Server xoa luon anh cua khoan chi.
+  @override
+  Future<void> deleteExpense(int id) => _api.delete('/api/expenses/$id');
+
+  /// Kiem tra truoc o app (BR-01, BR-02) de khoi goi mang khi da biet sai.
+  void _validateDraft(ExpenseDraft draft) {
+    if (draft.amount < 1 || draft.amount > maxExpenseAmount) {
+      throw ArgumentError('Số tiền phải từ 1 đến 1.000.000.000 ₫');
+    }
+    // Cho lech 1 phut vi dong ho dien thoai va may chu co the khac nhau.
+    if (draft.spentAt.isAfter(DateTime.now().add(const Duration(minutes: 1)))) {
+      throw ArgumentError('Không chọn được thời điểm sau hiện tại');
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Anh (FR-10 den FR-12)
+  // ---------------------------------------------------------------------------
+
+  /// POST /api/expenses/{id}/photos (multipart: file, isReceipt).
+  /// Server tra 409 khi da du 5 anh, 413 khi anh qua 2 MB, 415 khi khong phai JPEG/PNG.
+  @override
+  Future<ExpensePhoto> uploadPhoto(
+    int expenseId,
+    String filePath, {
+    bool isReceipt = false,
+  }) async {
+    final json = await _api.upload(
+      '/api/expenses/$expenseId/photos',
+      filePath: filePath,
+      fields: {'isReceipt': isReceipt ? 'true' : 'false'},
+    ) as Map<String, dynamic>;
+    return ExpensePhoto.fromJson(json);
+  }
+
+  @override
+  Future<void> deletePhoto(int photoId) => _api.delete('/api/photos/$photoId');
+
+  /// GET /api/photos/{id} can token nen gui kem header.
+  @override
+  ImageProvider? photoImage(int photoId) {
+    final token = _api.token;
+    if (token == null) return null;
+    return NetworkImage(
+      '${_api.baseUrl}/api/photos/$photoId',
+      headers: {'Authorization': 'Bearer $token'},
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Lich, ngan sach (FR-13 den FR-18)
+  // ---------------------------------------------------------------------------
+
+  @override
+  Future<CalendarMonth> getCalendar(DateTime month) async {
+    final json = await _api.get('/api/calendar', query: {'month': _month(month)})
+        as Map<String, dynamic>;
+    return CalendarMonth.fromJson(json);
+  }
+
+  @override
+  Future<BudgetOverview> getBudgets(DateTime month) async {
+    final json = await _api.get('/api/budgets', query: {'month': _month(month)})
+        as Map<String, dynamic>;
+    return BudgetOverview.fromJson(json);
+  }
+
+  /// PUT /api/budgets THAY TOAN BO ngan sach cua thang, nen lay ngan sach
+  /// dang co roi gui kem, chi doi dong tong (categoryId null).
+  @override
+  Future<void> setMonthlyBudget(DateTime month, int limit) async {
+    if (limit <= 0) throw ArgumentError('Mục tiêu phải lớn hơn 0');
+    _checkLimit(limit);
+    final current = await getBudgets(month);
+    await _putBudgets(month, [
+      _item(null, limit),
+      for (final c in current.categories) _item(c.categoryId, c.limit),
+    ]);
+  }
+
+  /// Giu ngan sach tong va cac danh muc khac, chi doi han muc cua [categoryId].
+  @override
+  Future<void> setCategoryBudget(
+    DateTime month,
+    int categoryId,
+    int limit,
+  ) async {
+    _checkLimit(limit);
+    final current = await getBudgets(month);
+    final total = current.total;
+    await _putBudgets(month, [
+      if (total != null) _item(null, total.limit),
+      for (final c in current.categories)
+        if (c.categoryId != categoryId) _item(c.categoryId, c.limit),
+      _item(categoryId, limit),
+    ]);
+  }
+
+  void _checkLimit(int limit) {
+    if (limit < 1 || limit > maxExpenseAmount) {
+      throw ArgumentError('Hạn mức phải từ 1 đến 1.000.000.000 ₫');
+    }
+  }
+
+  Map<String, Object?> _item(int? categoryId, int limit) =>
+      {'categoryId': categoryId, 'limitAmount': limit};
+
+  Future<void> _putBudgets(DateTime month, List<Map<String, Object?>> items) =>
+      _api.put('/api/budgets', {'month': _month(month), 'items': items});
+}

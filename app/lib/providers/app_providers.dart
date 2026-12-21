@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/date_utils.dart';
+import '../data/auth_repository.dart';
 import '../data/expense_repository.dart';
 import '../data/mock_expense_repository.dart';
 import '../models/budget.dart';
@@ -49,15 +50,18 @@ final todayProvider =
 // Nguon du lieu
 // ---------------------------------------------------------------------------
 
-/// Doi MockExpenseRepository() thanh ApiExpenseRepository(...) khi API xong.
+/// Mac dinh la du lieu mau (dung cho test va khi chay voi USE_MOCK=true).
+/// Ban that: main.dart override thanh ApiExpenseRepository.
 final expenseRepositoryProvider = Provider<ExpenseRepository>(
   (ref) => MockExpenseRepository(),
 );
 
-/// Ten hien thi cua nguoi dung dang dang nhap (tam thoi la du lieu mau).
+/// Ten hien thi cua nguoi dung dang dang nhap.
 class CurrentUserNameNotifier extends Notifier<String> {
+  // Mo lai app khi con phien dang nhap thi lay ten da luu; chua dang nhap thi dung ten mau.
   @override
-  String build() => 'Khánh Lê';
+  String build() =>
+      ref.read(authRepositoryProvider).currentUser?.displayName ?? 'Khánh Lê';
 
   void updateName(String name) {
     final cleaned = name.trim();
