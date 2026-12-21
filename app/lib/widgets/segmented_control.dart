@@ -69,7 +69,8 @@ class AppSegmentedControl<T> extends StatelessWidget {
                               segments[value]!,
                               style: value == selected
                                   ? AppText.captionStrong
-                                  : AppText.caption.copyWith(color: AppColors.inkMuted80),
+                                  : AppText.caption
+                                      .copyWith(color: AppColors.inkMuted80),
                             ),
                           ),
                         ),

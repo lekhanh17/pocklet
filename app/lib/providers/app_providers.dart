@@ -30,7 +30,8 @@ class TodayNotifier extends Notifier<DateTime> {
     _midnight?.cancel();
     final now = DateTime.now();
     final next = DateTime(now.year, now.month, now.day + 1);
-    _midnight = Timer(next.difference(now) + const Duration(seconds: 1), refresh);
+    _midnight =
+        Timer(next.difference(now) + const Duration(seconds: 1), refresh);
   }
 
   /// Kiem tra lai ngay (goi khi app quay lai tu nen: timer co the bi tre khi may ngu).
@@ -41,7 +42,8 @@ class TodayNotifier extends Notifier<DateTime> {
   }
 }
 
-final todayProvider = NotifierProvider<TodayNotifier, DateTime>(TodayNotifier.new);
+final todayProvider =
+    NotifierProvider<TodayNotifier, DateTime>(TodayNotifier.new);
 
 // ---------------------------------------------------------------------------
 // Nguon du lieu
@@ -53,14 +55,32 @@ final expenseRepositoryProvider = Provider<ExpenseRepository>(
 );
 
 /// Ten hien thi cua nguoi dung dang dang nhap (tam thoi la du lieu mau).
-final currentUserNameProvider = Provider<String>((ref) => 'Khánh Lê');
+class CurrentUserNameNotifier extends Notifier<String> {
+  @override
+  String build() => 'Khánh Lê';
 
+  void updateName(String name) {
+    final cleaned = name.trim();
+
+    if (cleaned.isEmpty || cleaned.length > 50) {
+      throw ArgumentError('Tên phải có từ 1 đến 50 ký tự');
+    }
+
+    state = cleaned;
+  }
+}
+
+final currentUserNameProvider =
+    NotifierProvider<CurrentUserNameNotifier, String>(
+  CurrentUserNameNotifier.new,
+);
 final categoriesProvider = FutureProvider<List<ExpenseCategory>>(
   (ref) => ref.watch(expenseRepositoryProvider).getCategories(),
 );
 
 /// Tra cuu danh muc theo id.
-final categoryMapProvider = FutureProvider<Map<int, ExpenseCategory>>((ref) async {
+final categoryMapProvider =
+    FutureProvider<Map<int, ExpenseCategory>>((ref) async {
   final list = await ref.watch(categoriesProvider.future);
   return {for (final c in list) c.id: c};
 });
@@ -173,7 +193,8 @@ void followNewDay(WidgetRef ref, DateTime previous, DateTime today) {
 }
 
 /// Lich khong mo thang tuong lai: moi ngay trong do deu "chua toi".
-bool canShowMonth(DateTime month, DateTime today) => !monthOf(month).isAfter(monthOf(today));
+bool canShowMonth(DateTime month, DateTime today) =>
+    !monthOf(month).isAfter(monthOf(today));
 
 /// Doi thang tren Lich. Neu la thang hien tai thi chon hom nay,
 /// thang khac thi chon ngay 1.

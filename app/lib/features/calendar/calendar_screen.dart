@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../expense_form/add_expense_screen.dart';
+import '../search/search_screen.dart';
 
-import '../../core/coming_soon.dart';
 import '../../core/date_utils.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
@@ -33,7 +34,8 @@ class CalendarScreen extends ConsumerWidget {
     final nextMonth = DateTime(month.year, month.month + 1);
     final hasNext = canShowMonth(nextMonth, today);
 
-    void previous() => showCalendarMonth(ref, DateTime(month.year, month.month - 1));
+    void previous() =>
+        showCalendarMonth(ref, DateTime(month.year, month.month - 1));
     void next() => showCalendarMonth(ref, nextMonth);
 
     return RefreshIndicator.adaptive(
@@ -49,8 +51,14 @@ class CalendarScreen extends ConsumerWidget {
             actions: [
               IconButton(
                 tooltip: 'Tìm kiếm',
-                // TODO(FR-23): mo man Tim kiem
-                onPressed: () => showComingSoon(context, 'Tìm kiếm'),
+                // mo man Tim kiem
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => SearchScreen(month: month),
+                    ),
+                  );
+                },
                 icon: const Icon(Icons.search),
               ),
               const SizedBox(width: AppSpacing.xs),
@@ -58,7 +66,10 @@ class CalendarScreen extends ConsumerWidget {
           ),
           SliverPadding(
             padding: EdgeInsets.fromLTRB(
-              AppSpacing.md, 0, AppSpacing.md, bottomInset + AppSpacing.xl,
+              AppSpacing.md,
+              0,
+              AppSpacing.md,
+              bottomInset + AppSpacing.xl,
             ),
             sliver: SliverToBoxAdapter(
               child: Column(
@@ -80,8 +91,9 @@ class CalendarScreen extends ConsumerWidget {
                           CalendarViewMode.amount: 'Số tiền',
                         },
                         selected: mode,
-                        onChanged: (value) =>
-                            ref.read(calendarViewModeProvider.notifier).set(value),
+                        onChanged: (value) => ref
+                            .read(calendarViewModeProvider.notifier)
+                            .set(value),
                       ),
                     ),
                   ),
@@ -98,8 +110,10 @@ class CalendarScreen extends ConsumerWidget {
                       child: AsyncView<CalendarMonth>(
                         value: monthData,
                         loadingHeight: 360,
-                        onRetry: () => ref.invalidate(calendarMonthProvider(month)),
-                        builder: (data) => _MonthGrid(month: month, data: data, today: today),
+                        onRetry: () =>
+                            ref.invalidate(calendarMonthProvider(month)),
+                        builder: (data) =>
+                            _MonthGrid(month: month, data: data, today: today),
                       ),
                     ),
                   ),
@@ -174,7 +188,8 @@ class _CalendarHeader extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _MonthGrid extends ConsumerWidget {
-  const _MonthGrid({required this.month, required this.data, required this.today});
+  const _MonthGrid(
+      {required this.month, required this.data, required this.today});
 
   final DateTime month;
   final CalendarMonth data;
@@ -223,7 +238,8 @@ class _MonthGrid extends ConsumerWidget {
           ),
           itemBuilder: (context, i) {
             final dayNumber = i - leading + 1;
-            if (dayNumber < 1 || dayNumber > count) return const SizedBox.shrink();
+            if (dayNumber < 1 || dayNumber > count)
+              return const SizedBox.shrink();
             final date = DateTime(month.year, month.month, dayNumber);
             return _DayCell(
               date: date,
@@ -323,7 +339,8 @@ class _DayCell extends ConsumerWidget {
       );
     } else {
       // O khong anh (hoac kieu xem So tien)
-      final level = mode == CalendarViewMode.amount ? _amountLevel(day.total) : 0;
+      final level =
+          mode == CalendarViewMode.amount ? _amountLevel(day.total) : 0;
       final background = level == 0
           ? AppColors.parchment
           : AppColors.ink.withAlpha(_amountAlpha[level]);
@@ -416,8 +433,8 @@ class _DayDetail extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final day = ref.watch(selectedDateProvider);
     final today = ref.watch(todayProvider);
-    final categories =
-        ref.watch(categoryMapProvider).valueOrNull ?? const <int, ExpenseCategory>{};
+    final categories = ref.watch(categoryMapProvider).valueOrNull ??
+        const <int, ExpenseCategory>{};
 
     Widget header(int? total) => Row(
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -459,7 +476,8 @@ class _DayDetail extends ConsumerWidget {
               style: AppText.caption.copyWith(color: AppColors.inkMuted48),
             ),
             const SizedBox(height: AppSpacing.md),
-            if (items.isEmpty) const _EmptyDay(message: 'Không có khoản chi nào'),
+            if (items.isEmpty)
+              const _EmptyDay(message: 'Không có khoản chi nào'),
             if (withPhoto.isNotEmpty)
               GridView.builder(
                 shrinkWrap: true,
@@ -476,7 +494,8 @@ class _DayDetail extends ConsumerWidget {
                   final expense = withPhoto[i];
                   return _PhotoTile(
                     expense: expense,
-                    category: categories[expense.categoryId] ?? ExpenseCategory.unknown,
+                    category: categories[expense.categoryId] ??
+                        ExpenseCategory.unknown,
                     onOpenPhoto: () => PhotoViewerScreen.open(
                       context,
                       allPhotos,
@@ -489,7 +508,8 @@ class _DayDetail extends ConsumerWidget {
               const SizedBox(height: AppSpacing.lg),
               Text(
                 'Không có ảnh',
-                style: AppText.captionStrong.copyWith(color: AppColors.inkMuted48),
+                style:
+                    AppText.captionStrong.copyWith(color: AppColors.inkMuted48),
               ),
               const SizedBox(height: AppSpacing.xs),
               SectionCard(
@@ -561,7 +581,15 @@ class _PhotoTile extends StatelessWidget {
         // Cham ten: mo man Sua khoan chi
         Pressable(
           // TODO(FR-08): mo man Sua khoan chi
-          onTap: () => showComingSoon(context, 'Sửa khoản chi'),
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<ExpenseSaveResult>(
+                builder: (_) => AddExpenseScreen(
+                  initialExpense: expense,
+                ),
+              ),
+            );
+          },
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -594,10 +622,21 @@ class _NoPhotoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Pressable(
       // TODO(FR-08): mo man Sua khoan chi
-      onTap: () => showComingSoon(context, 'Sửa khoản chi'),
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<ExpenseSaveResult>(
+            builder: (_) => AddExpenseScreen(
+              initialExpense: expense,
+            ),
+          ),
+        );
+      },
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md, AppSpacing.sm, AppSpacing.xxs, AppSpacing.sm,
+          AppSpacing.md,
+          AppSpacing.sm,
+          AppSpacing.xxs,
+          AppSpacing.sm,
         ),
         child: Row(
           children: [
@@ -625,7 +664,8 @@ class _NoPhotoRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     '${category.name} · ${formatTime(expense.spentAt)}',
-                    style: AppText.finePrint.copyWith(color: AppColors.inkMuted48),
+                    style:
+                        AppText.finePrint.copyWith(color: AppColors.inkMuted48),
                   ),
                 ],
               ),
@@ -635,15 +675,25 @@ class _NoPhotoRow extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(right: AppSpacing.sm),
-                  child: Text(formatVnd(expense.amount), style: AppText.captionStrong),
+                  child: Text(formatVnd(expense.amount),
+                      style: AppText.captionStrong),
                 ),
                 TextButton.icon(
                   style: TextButton.styleFrom(
                     visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
                   ),
-                  // TODO(FR-10): them anh cho khoan chi
-                  onPressed: () => showComingSoon(context, 'Thêm ảnh'),
+                  // them anh cho khoan chi
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<ExpenseSaveResult>(
+                        builder: (_) => AddExpenseScreen(
+                          initialExpense: expense,
+                        ),
+                      ),
+                    );
+                  },
                   icon: const Icon(Icons.add_a_photo_outlined, size: 16),
                   label: const Text('Thêm ảnh'),
                 ),

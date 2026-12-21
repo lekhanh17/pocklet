@@ -39,9 +39,12 @@ class CalendarMonth {
   final List<CalendarDay> days;
 
   /// Tra cuu theo so ngay trong thang (1..31). Tinh mot lan, khong dung lai moi lan goi.
-  late final Map<int, CalendarDay> byDay = {for (final d in days) d.date.day: d};
+  late final Map<int, CalendarDay> byDay = {
+    for (final d in days) d.date.day: d
+  };
 
-  late final int daysWithPhoto = days.where((d) => d.coverPhotoId != null).length;
+  late final int daysWithPhoto =
+      days.where((d) => d.coverPhotoId != null).length;
 
   factory CalendarMonth.fromJson(Map<String, dynamic> json) {
     return CalendarMonth(
@@ -65,7 +68,8 @@ CalendarDay summarizeDay(DateTime day, Iterable<Expense> items) {
     total += e.amount;
     count++;
     if (e.hasPhotos &&
-        (latestWithPhoto == null || e.spentAt.isAfter(latestWithPhoto.spentAt))) {
+        (latestWithPhoto == null ||
+            e.spentAt.isAfter(latestWithPhoto.spentAt))) {
       latestWithPhoto = e;
     }
   }

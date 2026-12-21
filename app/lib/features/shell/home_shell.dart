@@ -3,12 +3,13 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../stats/stats_screen.dart';
+import '../budgets/budgets_screen.dart';
 
 import '../../core/theme.dart';
 import '../../providers/app_providers.dart';
 import '../calendar/calendar_screen.dart';
 import '../capture/capture_flow.dart';
-import '../placeholder/coming_soon_screen.dart';
 import '../today/today_screen.dart';
 
 /// Khung app voi thanh dieu huong 5 muc (dac ta muc 5):
@@ -30,16 +31,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     TodayScreen(),
     CalendarScreen(),
     SizedBox.shrink(), // nut Chup khong co man rieng
-    ComingSoonScreen(
-      title: 'Thống kê',
-      icon: Icons.pie_chart_outline,
-      requirements: 'FR-20, FR-21',
-    ),
-    ComingSoonScreen(
-      title: 'Ngân sách',
-      icon: Icons.account_balance_wallet_outlined,
-      requirements: 'FR-16 đến FR-18',
-    ),
+    StatsScreen(),
+    BudgetsScreen(),
   ];
 
   @override
@@ -62,7 +55,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
     // Qua nua dem: Lich dang chon "hom nay" cu thi nhay sang hom nay moi.
     ref.listen<DateTime>(todayProvider, (previous, today) {
-      if (previous != null && previous != today) followNewDay(ref, previous, today);
+      if (previous != null && previous != today)
+        followNewDay(ref, previous, today);
     });
 
     return Scaffold(

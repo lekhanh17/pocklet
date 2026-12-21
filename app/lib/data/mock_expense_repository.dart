@@ -18,6 +18,8 @@ class MockExpenseRepository implements ExpenseRepository {
 
   final DateTime Function() _clock;
   final Map<String, List<Expense>> _cache = {};
+  final List<ExpenseCategory> _customCategories = [];
+  int _nextCategoryId = 100;
 
   /// "nam-thang" -> ngay cuoi cung da sinh du lieu mau cua thang do.
   final Map<String, DateTime> _generatedUntil = {};
@@ -34,14 +36,31 @@ class MockExpenseRepository implements ExpenseRepository {
 
   /// 8 danh muc mac dinh (FR-05).
   static const defaultCategories = <ExpenseCategory>[
-    ExpenseCategory(id: 1, name: 'Ăn uống', iconName: 'restaurant', colorHex: '#E07A5F'),
-    ExpenseCategory(id: 2, name: 'Di chuyển', iconName: 'directions_car', colorHex: '#3D85C6'),
-    ExpenseCategory(id: 3, name: 'Mua sắm', iconName: 'shopping_bag', colorHex: '#C2185B'),
-    ExpenseCategory(id: 4, name: 'Hoá đơn', iconName: 'receipt_long', colorHex: '#6D4C41'),
-    ExpenseCategory(id: 5, name: 'Giải trí', iconName: 'sports_esports', colorHex: '#7E57C2'),
-    ExpenseCategory(id: 6, name: 'Sức khoẻ', iconName: 'medical_services', colorHex: '#D32F2F'),
-    ExpenseCategory(id: 7, name: 'Học tập', iconName: 'school', colorHex: '#F9A825'),
-    ExpenseCategory(id: 8, name: 'Khác', iconName: 'more_horiz', colorHex: '#78716C'),
+    ExpenseCategory(
+        id: 1, name: 'Ăn uống', iconName: 'restaurant', colorHex: '#E07A5F'),
+    ExpenseCategory(
+        id: 2,
+        name: 'Di chuyển',
+        iconName: 'directions_car',
+        colorHex: '#3D85C6'),
+    ExpenseCategory(
+        id: 3, name: 'Mua sắm', iconName: 'shopping_bag', colorHex: '#C2185B'),
+    ExpenseCategory(
+        id: 4, name: 'Hoá đơn', iconName: 'receipt_long', colorHex: '#6D4C41'),
+    ExpenseCategory(
+        id: 5,
+        name: 'Giải trí',
+        iconName: 'sports_esports',
+        colorHex: '#7E57C2'),
+    ExpenseCategory(
+        id: 6,
+        name: 'Sức khoẻ',
+        iconName: 'medical_services',
+        colorHex: '#D32F2F'),
+    ExpenseCategory(
+        id: 7, name: 'Học tập', iconName: 'school', colorHex: '#F9A825'),
+    ExpenseCategory(
+        id: 8, name: 'Khác', iconName: 'more_horiz', colorHex: '#78716C'),
   ];
 
   /// Muc tieu thang mac dinh cua du lieu mau (pet thuong o muc "Khoe manh").
@@ -51,11 +70,129 @@ class MockExpenseRepository implements ExpenseRepository {
   /// Muc tieu nguoi dung tu dat: "nam-thang" -> so tien.
   final Map<String, int> _totalLimitOverrides = {};
   static const _categoryLimits = {1: 1500000, 2: 800000, 3: 2500000, 5: 250000};
+  final Map<String, Map<int, int>> _categoryLimitOverrides = {};
 
   @override
   Future<List<ExpenseCategory>> getCategories() async {
     await Future<void>.delayed(_latency);
-    return defaultCategories;
+
+    return [
+      ...defaultCategories,
+      ..._customCategories,
+    ];
+  }
+
+  String _validateCategoryName(String name, {int? exceptId}) {
+    final cleaned = name.trim();
+
+    if (cleaned.isEmpty || cleaned.length > 50) {
+      throw ArgumentError('Tên danh mục phải có từ 1 đến 50 ký tự');
+    }
+
+    final duplicated = [
+      ...defaultCategories,
+      ..._customCategories,
+    ].any(
+      (category) =>
+          category.id != exceptId &&
+          category.name.toLowerCase() == cleaned.toLowerCase(),
+    );
+
+    if (duplicated) {
+      throw ArgumentError('Tên danh mục đã tồn tại');
+    }
+
+    return cleaned;
+  }
+
+  @override
+  Future<void> addCategory(String name) async {
+    await Future<void>.delayed(_latency);
+
+    final cleaned = _validateCategoryName(name);
+
+    _customCategories.add(
+      ExpenseCategory(
+        id: _nextCategoryId++,
+        name: cleaned,
+        iconName: 'more_horiz',
+        colorHex: '#78716C',
+        isDefault: false,
+      ),
+    );
+  }
+
+  @override
+  Future<void> updateCategory(int id, String name) async {
+    await Future<void>.delayed(_latency);
+
+    if (defaultCategories.any((category) => category.id == id)) {
+      throw StateError('Không được sửa danh mục mặc định');
+    }
+
+    final index = _customCategories.indexWhere(
+      (category) => category.id == id,
+    );
+
+    if (index < 0) {
+      throw StateError('Không tìm thấy danh mục');
+    }
+
+    final cleaned = _validateCategoryName(name, exceptId: id);
+    final original = _customCategories[index];
+
+    _customCategories[index] = ExpenseCategory(
+      id: original.id,
+      name: cleaned,
+      iconName: original.iconName,
+      colorHex: original.colorHex,
+      isDefault: false,
+    );
+  }
+
+  @override
+  Future<void> deleteCategory(int id) async {
+    await Future<void>.delayed(_latency);
+
+    if (defaultCategories.any((category) => category.id == id)) {
+      throw StateError('Không được xóa danh mục mặc định');
+    }
+
+    final index = _customCategories.indexWhere(
+      (category) => category.id == id,
+    );
+
+    if (index < 0) {
+      throw StateError('Không tìm thấy danh mục');
+    }
+
+    // Chuyển khoản chi sang danh mục Khác, ID = 8.
+    for (final expenses in _cache.values) {
+      for (var i = 0; i < expenses.length; i++) {
+        final expense = expenses[i];
+        if (expense.categoryId != id) continue;
+
+        expenses[i] = Expense(
+          id: expense.id,
+          categoryId: 8,
+          amount: expense.amount,
+          spentAt: expense.spentAt,
+          note: expense.note,
+          photos: expense.photos,
+        );
+      }
+    }
+
+    // Bỏ ngân sách và trạng thái cảnh báo của danh mục bị xóa.
+    for (final limits in _categoryLimitOverrides.values) {
+      limits.remove(id);
+    }
+
+    _warned.removeWhere(
+      (key) => key.contains('-$id-'),
+    );
+
+    _customCategories.removeAt(index);
   }
 
   @override
@@ -108,7 +245,8 @@ class MockExpenseRepository implements ExpenseRepository {
     if (limit <= 0) throw ArgumentError('Mục tiêu phải lớn hơn 0');
     _totalLimitOverrides['${month.year}-${month.month}'] = limit;
     // BR-04: doi han muc thi duoc canh bao lai tu dau
-    _warned.removeWhere((k) => k.startsWith('${month.year}-${month.month}-null-'));
+    _warned
+        .removeWhere((k) => k.startsWith('${month.year}-${month.month}-null-'));
   }
 
   @override
@@ -121,6 +259,11 @@ class MockExpenseRepository implements ExpenseRepository {
     if (draft.spentAt.isAfter(_clock().add(const Duration(minutes: 1)))) {
       throw ArgumentError('Không chọn được thời điểm sau hiện tại');
     }
+    final categories = await getCategories();
+
+    if (!categories.any((c) => c.id == draft.categoryId)) {
+      throw ArgumentError('Danh mục không tồn tại');
+    }
 
     final expense = Expense(
       id: _nextExpenseId++,
@@ -129,7 +272,8 @@ class MockExpenseRepository implements ExpenseRepository {
       spentAt: draft.spentAt,
       note: draft.note,
     );
-    final list = _monthData(draft.spentAt.year, draft.spentAt.month)..add(expense);
+    final list = _monthData(draft.spentAt.year, draft.spentAt.month)
+      ..add(expense);
     list.sort((a, b) => a.spentAt.compareTo(b.spentAt));
 
     // Canh bao ngan sach tong va ngan sach cua danh muc vua chi (BR-04)
@@ -137,9 +281,11 @@ class MockExpenseRepository implements ExpenseRepository {
     final total = overview.total;
     final alerts = <BudgetAlert>[];
     for (final line in [if (total != null) total, ...overview.categories]) {
-      if (line.categoryId != null && line.categoryId != draft.categoryId) continue;
+      if (line.categoryId != null && line.categoryId != draft.categoryId)
+        continue;
       if (line.level == BudgetLevel.normal) continue;
-      final key = '${draft.spentAt.year}-${draft.spentAt.month}-${line.categoryId}-${line.level.name}';
+      final key =
+          '${draft.spentAt.year}-${draft.spentAt.month}-${line.categoryId}-${line.level.name}';
       if (_warned.add(key)) {
         alerts.add(BudgetAlert(
           categoryId: line.categoryId,
@@ -149,6 +295,147 @@ class MockExpenseRepository implements ExpenseRepository {
       }
     }
     return ExpenseSaveResult(expense: expense, budgetAlerts: alerts);
+  }
+
+  @override
+  Future<void> setCategoryBudget(
+    DateTime month,
+    int categoryId,
+    int limit,
+  ) async {
+    await Future<void>.delayed(_latency);
+
+    if (limit < 1 || limit > maxExpenseAmount) {
+      throw ArgumentError('Hạn mức phải từ 1 đến 1.000.000.000 ₫');
+    }
+
+    final categories = await getCategories();
+    if (!categories.any((category) => category.id == categoryId)) {
+      throw ArgumentError('Danh mục không tồn tại');
+    }
+
+    final key = '${month.year}-${month.month}';
+
+    final limits = _categoryLimitOverrides.putIfAbsent(
+      key,
+      () => Map<int, int>.from(_categoryLimits),
+    );
+
+    limits[categoryId] = limit;
+
+    _warned.removeWhere(
+      (item) => item.startsWith('$key-$categoryId-'),
+    );
+  }
+
+  @override
+  Future<ExpenseSaveResult> updateExpense(
+    int id,
+    ExpenseDraft draft,
+  ) async {
+    await Future<void>.delayed(_latency);
+
+    // Kiểm tra dữ liệu trước khi thay đổi danh sách.
+    if (draft.amount < 1 || draft.amount > maxExpenseAmount) {
+      throw ArgumentError('Số tiền phải từ 1 đến 1.000.000.000 ₫');
+    }
+
+    if (draft.spentAt.isAfter(_clock().add(const Duration(minutes: 1)))) {
+      throw ArgumentError('Không chọn được thời điểm sau hiện tại');
+    }
+
+    final categories = await getCategories();
+
+    if (!categories.any((c) => c.id == draft.categoryId)) {
+      throw ArgumentError('Danh mục không tồn tại');
+    }
+
+    // Tìm khoản chi và danh sách tháng đang chứa nó.
+    List<Expense>? source;
+    Expense? original;
+
+    for (final list in _cache.values) {
+      final index = list.indexWhere((e) => e.id == id);
+      if (index >= 0) {
+        source = list;
+        original = list[index];
+        break;
+      }
+    }
+
+    if (source == null || original == null) {
+      throw StateError('Không tìm thấy khoản chi');
+    }
+
+    // Chuẩn bị tháng đích trước khi chuyển khoản chi.
+    final target = _monthData(
+      draft.spentAt.year,
+      draft.spentAt.month,
+    );
+
+    final updated = Expense(
+      id: original.id,
+      categoryId: draft.categoryId,
+      amount: draft.amount,
+      spentAt: draft.spentAt,
+      note: draft.note,
+      photos: original.photos,
+    );
+
+    source.removeWhere((e) => e.id == id);
+    target.add(updated);
+    target.sort((a, b) => a.spentAt.compareTo(b.spentAt));
+
+    // Kiểm tra cảnh báo ngân sách giống thao tác thêm.
+    final overview = _budgetOverview(draft.spentAt);
+    final total = overview.total;
+    final alerts = <BudgetAlert>[];
+
+    for (final line in [
+      if (total != null) total,
+      ...overview.categories,
+    ]) {
+      if (line.categoryId != null && line.categoryId != draft.categoryId) {
+        continue;
+      }
+      if (line.level == BudgetLevel.normal) continue;
+
+      final key = '${draft.spentAt.year}-${draft.spentAt.month}-'
+          '${line.categoryId}-${line.level.name}';
+
+      if (_warned.add(key)) {
+        alerts.add(BudgetAlert(
+          categoryId: line.categoryId,
+          level: line.level,
+          percent: line.percent,
+        ));
+      }
+    }
+
+    return ExpenseSaveResult(
+      expense: updated,
+      budgetAlerts: alerts,
+    );
+  }
+
+  @override
+  Future<void> deleteExpense(int id) async {
+    await Future<void>.delayed(_latency);
+
+    for (final list in _cache.values) {
+      final index = list.indexWhere((e) => e.id == id);
+      if (index < 0) continue;
+
+      // Bỏ liên kết ảnh khỏi dữ liệu mẫu.
+      for (final photo in list[index].photos) {
+        _photoPaths.remove(photo.id);
+      }
+
+      list.removeAt(index);
+      return;
+    }
+
+    throw StateError('Không tìm thấy khoản chi');
   }
 
   @override
@@ -163,7 +450,8 @@ class MockExpenseRepository implements ExpenseRepository {
       if (index < 0) continue;
       final expense = list[index];
       if (expense.photos.length >= maxPhotosPerExpense) {
-        throw StateError('Khoản chi đã đủ $maxPhotosPerExpense ảnh'); // API tra 409
+        throw StateError(
+            'Khoản chi đã đủ $maxPhotosPerExpense ảnh'); // API tra 409
       }
       final photo = ExpensePhoto(id: _nextPhotoId++, isReceipt: isReceipt);
       _photoPaths[photo.id] = filePath;
@@ -174,12 +462,42 @@ class MockExpenseRepository implements ExpenseRepository {
   }
 
   @override
+  Future<void> deletePhoto(int photoId) async {
+    await Future<void>.delayed(_latency);
+
+    for (final list in _cache.values) {
+      final index = list.indexWhere(
+        (expense) => expense.photos.any(
+          (photo) => photo.id == photoId,
+        ),
+      );
+
+      if (index < 0) continue;
+
+      final expense = list[index];
+
+      // Tạo danh sách ảnh mới, bỏ ảnh có ID cần xóa.
+      final remainingPhotos =
+          expense.photos.where((photo) => photo.id != photoId).toList();
+
+      list[index] = expense.copyWith(photos: remainingPhotos);
+      _photoPaths.remove(photoId);
+      return;
+    }
+
+    throw StateError('Không tìm thấy ảnh');
+  }
+
+  @override
   ImageProvider? photoImage(int photoId) {
     final path = _photoPaths[photoId];
     return path == null ? null : FileImage(File(path));
   }
 
   BudgetOverview _budgetOverview(DateTime month) {
+    final categoryLimits =
+        _categoryLimitOverrides['${month.year}-${month.month}'] ??
+            _categoryLimits;
     final items = _monthData(month.year, month.month);
     int spentOf(int? categoryId) => items
         .where((e) => categoryId == null || e.categoryId == categoryId)
@@ -188,11 +506,12 @@ class MockExpenseRepository implements ExpenseRepository {
     return BudgetOverview(
       month: monthOf(month),
       total: BudgetLine(
-        limit: _totalLimitOverrides['${month.year}-${month.month}'] ?? _totalLimit,
+        limit:
+            _totalLimitOverrides['${month.year}-${month.month}'] ?? _totalLimit,
         spent: spentOf(null),
       ),
       categories: [
-        for (final entry in _categoryLimits.entries)
+        for (final entry in categoryLimits.entries)
           BudgetLine(
             categoryId: entry.key,
             limit: entry.value,
@@ -219,14 +538,16 @@ class MockExpenseRepository implements ExpenseRepository {
     if (done != null && !target.isAfter(done)) return items;
 
     items
-      ..addAll(_generate(year, month, done == null ? 1 : done.day + 1, target.day, now))
+      ..addAll(_generate(
+          year, month, done == null ? 1 : done.day + 1, target.day, now))
       ..sort((a, b) => a.spentAt.compareTo(b.spentAt));
     _generatedUntil[key] = target;
     return items;
   }
 
   /// Sinh du lieu mau tu ngay [fromDay] den [toDay] cua thang.
-  List<Expense> _generate(int year, int month, int fromDay, int toDay, DateTime now) {
+  List<Expense> _generate(
+      int year, int month, int fromDay, int toDay, DateTime now) {
     final today = dateOnly(now);
     final items = <Expense>[];
 
@@ -238,8 +559,10 @@ class MockExpenseRepository implements ExpenseRepository {
       final rnd = Random(year * 10000 + month * 100 + d);
 
       final picks = <_Sample>[
-        if (d == 5) const _Sample(4, 'Tiền điện', 300000, 450000, receipt: true),
-        if (d == 10) const _Sample(4, 'Tiền mạng', 220000, 220000, receipt: true),
+        if (d == 5)
+          const _Sample(4, 'Tiền điện', 300000, 450000, receipt: true),
+        if (d == 10)
+          const _Sample(4, 'Tiền mạng', 220000, 220000, receipt: true),
       ];
       final n = isToday ? 4 : rnd.nextInt(5);
       for (var i = 0; i < n; i++) {
@@ -249,8 +572,9 @@ class MockExpenseRepository implements ExpenseRepository {
       for (var i = 0; i < picks.length; i++) {
         final s = picks[i];
         final maxHour = isToday ? now.hour : 22;
-        final hour =
-            maxHour <= 6 ? rnd.nextInt(maxHour + 1) : 6 + rnd.nextInt(maxHour - 5);
+        final hour = maxHour <= 6
+            ? rnd.nextInt(maxHour + 1)
+            : 6 + rnd.nextInt(maxHour - 5);
         var spentAt = DateTime(year, month, d, hour, rnd.nextInt(60));
         if (spentAt.isAfter(now)) spentAt = now;
 

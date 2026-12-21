@@ -19,8 +19,8 @@ Future<void> startCaptureFlow(BuildContext context, WidgetRef ref) async {
   );
   if (result == null || !context.mounted) return;
 
-  final categories =
-      ref.read(categoryMapProvider).valueOrNull ?? const <int, ExpenseCategory>{};
+  final categories = ref.read(categoryMapProvider).valueOrNull ??
+      const <int, ExpenseCategory>{};
   String nameOf(int? id) => id == null
       ? 'Ngân sách tháng'
       : (categories[id] ?? ExpenseCategory.unknown).name;

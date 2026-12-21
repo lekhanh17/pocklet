@@ -25,7 +25,8 @@ class CaptureScreen extends StatefulWidget {
   State<CaptureScreen> createState() => _CaptureScreenState();
 }
 
-class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserver {
+class _CaptureScreenState extends State<CaptureScreen>
+    with WidgetsBindingObserver {
   CameraController? _controller;
   List<CameraDescription> _cameras = const [];
   int _cameraIndex = 0;
@@ -95,7 +96,8 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
       if (mounted) setState(() => _error = 'Không tìm thấy camera trên máy.');
       return;
     }
-    final back = _cameras.indexWhere((c) => c.lensDirection == CameraLensDirection.back);
+    final back =
+        _cameras.indexWhere((c) => c.lensDirection == CameraLensDirection.back);
     _cameraIndex = back < 0 ? 0 : back;
     await _startCamera();
   }
@@ -215,7 +217,9 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
     } on PlatformException {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Không mở được thư viện ảnh. Kiểm tra quyền trong Cài đặt.')),
+          const SnackBar(
+              content: Text(
+                  'Không mở được thư viện ảnh. Kiểm tra quyền trong Cài đặt.')),
         );
       }
       return;
@@ -297,7 +301,8 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
                     child: Text(
                       _reviewing ? 'Thêm ghi chú' : 'Chụp khoản chi',
                       textAlign: TextAlign.center,
-                      style: AppText.bodyStrong.copyWith(color: AppColors.bodyOnDark),
+                      style: AppText.bodyStrong
+                          .copyWith(color: AppColors.bodyOnDark),
                     ),
                   ),
                   const SizedBox(width: 48),
@@ -307,7 +312,8 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
             Expanded(
               child: Center(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                   child: AspectRatio(
                     aspectRatio: 1,
                     child: ClipRRect(
@@ -317,12 +323,14 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
                         children: [
                           ColoredBox(
                             color: AppColors.tile1,
-                            child: _reviewing ? _buildReview() : _buildPreview(),
+                            child:
+                                _reviewing ? _buildReview() : _buildPreview(),
                           ),
                           IgnorePointer(
                             child: AnimatedOpacity(
                               opacity: _flash ? 0.85 : 0,
-                              duration: Duration(milliseconds: _flash ? 40 : 220),
+                              duration:
+                                  Duration(milliseconds: _flash ? 40 : 220),
                               child: const ColoredBox(color: Colors.white),
                             ),
                           ),
@@ -366,7 +374,8 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
                 const SizedBox(width: AppSpacing.xs),
                 Text(
                   'Quét hoá đơn',
-                  style: AppText.captionStrong.copyWith(color: AppColors.bodyOnDark),
+                  style: AppText.captionStrong
+                      .copyWith(color: AppColors.bodyOnDark),
                 ),
               ],
             ),
@@ -441,7 +450,9 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
             left: AppSpacing.lg,
             right: AppSpacing.lg,
             bottom: AppSpacing.lg,
-            child: Center(child: _NoteOnPhoto(controller: _noteController, focusNode: _noteFocus)),
+            child: Center(
+                child: _NoteOnPhoto(
+                    controller: _noteController, focusNode: _noteFocus)),
           ),
         ],
       ),
@@ -456,7 +467,8 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.no_photography_outlined, color: AppColors.bodyMuted, size: 40),
+            const Icon(Icons.no_photography_outlined,
+                color: AppColors.bodyMuted, size: 40),
             const SizedBox(height: AppSpacing.sm),
             Text(
               error,
@@ -499,7 +511,8 @@ class _NoteOnPhoto extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       constraints: const BoxConstraints(maxWidth: 300),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
+      padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md, vertical: AppSpacing.xs),
       decoration: BoxDecoration(
         color: AppColors.chipTranslucent,
         borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -580,7 +593,9 @@ class _ShutterButton extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: busy || onTap == null ? AppColors.inkMuted48 : AppColors.bodyOnDark,
+            color: busy || onTap == null
+                ? AppColors.inkMuted48
+                : AppColors.bodyOnDark,
           ),
         ),
       ),

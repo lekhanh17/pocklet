@@ -26,7 +26,8 @@ class _PetPickerViewState extends State<PetPickerView> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text('Chọn bạn đồng hành', style: AppText.displayMd, textAlign: TextAlign.center),
+        const Text('Chọn bạn đồng hành',
+            style: AppText.displayMd, textAlign: TextAlign.center),
         const SizedBox(height: AppSpacing.xs),
         Text(
           'Bạn ấy béo tròn khi bạn chi đúng nhịp, và gầy dần nếu tiêu quá tay.',
@@ -51,7 +52,8 @@ class _PetPickerViewState extends State<PetPickerView> {
             for (final kind in PetKind.values)
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
                   child: _PetChoice(
                     kind: kind,
                     selected: kind == _selected,
@@ -78,7 +80,8 @@ class _PetPickerViewState extends State<PetPickerView> {
 }
 
 class _PetChoice extends StatelessWidget {
-  const _PetChoice({required this.kind, required this.selected, required this.onTap});
+  const _PetChoice(
+      {required this.kind, required this.selected, required this.onTap});
 
   final PetKind kind;
   final bool selected;
@@ -106,7 +109,8 @@ class _PetChoice extends StatelessWidget {
               height: 64,
               child: CustomPaint(
                 size: const Size(70, 64),
-                painter: PetPainter(kind: kind, mood: PetMood.healthy, bodyWidth: 0.88),
+                painter: PetPainter(
+                    kind: kind, mood: PetMood.healthy, bodyWidth: 0.88),
               ),
             ),
             const SizedBox(height: AppSpacing.xxs),
@@ -139,7 +143,10 @@ class PetPickerScreen extends StatelessWidget {
         child: Center(
           child: SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(
-              AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, bottomInset + AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.lg,
+              bottomInset + AppSpacing.lg,
             ),
             child: PetPickerView(onChosen: onChosen),
           ),
@@ -163,7 +170,10 @@ Future<void> showPetPickerSheet(
     backgroundColor: AppColors.roomWall,
     builder: (sheetContext) => SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.xl,
+        AppSpacing.lg,
+        0,
+        AppSpacing.lg,
+        AppSpacing.xl,
       ),
       child: PetPickerView(
         initial: current,

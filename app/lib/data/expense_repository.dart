@@ -10,8 +10,16 @@ import '../models/expense.dart';
 /// ApiExpenseRepository implements ExpenseRepository va doi mot dong
 /// trong lib/providers/app_providers.dart.
 abstract class ExpenseRepository {
+  /// Xóa một ảnh, giữ nguyên khoản chi.
+  Future<void> deletePhoto(int photoId);
+
   /// GET /api/categories
   Future<List<ExpenseCategory>> getCategories();
+  Future<void> addCategory(String name);
+
+  Future<void> updateCategory(int id, String name);
+
+  Future<void> deleteCategory(int id);
 
   /// GET /api/expenses?from=yyyy-MM-dd&to=yyyy-MM-dd
   /// Tinh ca hai dau, ket qua moi nhat truoc.
@@ -34,10 +42,21 @@ abstract class ExpenseRepository {
   /// Phai GET /api/budgets truoc roi gui kem cac dong ngan sach danh muc dang co,
   /// neu chi gui dong tong (categoryId null) thi ngan sach danh muc (FR-17) bi xoa.
   Future<void> setMonthlyBudget(DateTime month, int limit);
+  Future<void> setCategoryBudget(
+    DateTime month,
+    int categoryId,
+    int limit,
+  );
 
   /// POST /api/expenses
   /// Tra ve khoan chi vua tao va canh bao ngan sach (neu co).
   Future<ExpenseSaveResult> addExpense(ExpenseDraft draft);
+
+  /// Sửa khoản chi theo ID.
+  Future<ExpenseSaveResult> updateExpense(int id, ExpenseDraft draft);
+
+  /// Xóa khoản chi theo ID.
+  Future<void> deleteExpense(int id);
 
   /// POST /api/expenses/{id}/photos (multipart: file, isReceipt)
   /// filePath la anh DA NEN theo BR-05.

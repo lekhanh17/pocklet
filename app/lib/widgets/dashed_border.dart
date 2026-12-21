@@ -22,7 +22,8 @@ class DashedBorderPainter extends CustomPainter {
 
   /// Duong net dut da tinh, dung chung cho moi o cung kich thuoc (cac o lich giong nhau):
   /// tinh PathMetric mot lan thay vi moi lan ve lai ca luoi.
-  static final _cache = <(double, double, double, double, double, double), Path>{};
+  static final _cache =
+      <(double, double, double, double, double, double), Path>{};
 
   Path _dashedPath(Size size) {
     final key = (size.width, size.height, radius, strokeWidth, dash, gap);

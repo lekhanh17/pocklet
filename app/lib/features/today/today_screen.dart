@@ -2,8 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../expense_form/add_expense_screen.dart';
+import '../account/account_screen.dart';
 
-import '../../core/coming_soon.dart';
 import '../../core/date_utils.dart';
 import '../../core/errors.dart';
 import '../../core/format.dart';
@@ -82,7 +83,8 @@ class _PetRoom extends ConsumerWidget {
             today: today,
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.lg, AppSpacing.md, 0),
+            padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md, AppSpacing.lg, AppSpacing.md, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -252,7 +254,8 @@ class _RoomScene extends ConsumerWidget {
                   onTap: () => showPetPickerSheet(
                     context,
                     current: kind,
-                    onChosen: (k) => ref.read(petKindProvider.notifier).choose(k),
+                    onChosen: (k) =>
+                        ref.read(petKindProvider.notifier).choose(k),
                   ),
                 ),
               ],
@@ -350,7 +353,8 @@ class _Curtain extends StatelessWidget {
       height: 230,
       child: Stack(
         children: [
-          const Positioned.fill(child: ColoredBox(color: AppColors.roomCurtain)),
+          const Positioned.fill(
+              child: ColoredBox(color: AppColors.roomCurtain)),
           // Day buoc rem
           Positioned(
             left: 0,
@@ -413,7 +417,8 @@ class _RugPainter extends CustomPainter {
     for (final metric in path.computeMetrics()) {
       var d = 0.0;
       while (d < metric.length) {
-        canvas.drawPath(metric.extractPath(d, math.min(d + 7, metric.length)), paint);
+        canvas.drawPath(
+            metric.extractPath(d, math.min(d + 7, metric.length)), paint);
         d += 13;
       }
     }
@@ -435,7 +440,8 @@ class _SpeechBubble extends StatelessWidget {
       child: Container(
         key: ValueKey(text),
         constraints: const BoxConstraints(maxWidth: 150),
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
+        padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
         decoration: BoxDecoration(
           color: AppColors.canvas,
           borderRadius: const BorderRadius.only(
@@ -461,7 +467,8 @@ class _RoomPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 6),
+      padding:
+          const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 6),
       decoration: BoxDecoration(
         color: AppColors.canvas,
         borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -472,7 +479,8 @@ class _RoomPill extends StatelessWidget {
         children: [
           Icon(icon, size: 15, color: AppColors.roomTrim),
           const SizedBox(width: 6),
-          Text(label, style: AppText.finePrint.copyWith(fontWeight: FontWeight.w700)),
+          Text(label,
+              style: AppText.finePrint.copyWith(fontWeight: FontWeight.w700)),
         ],
       ),
     );
@@ -540,8 +548,14 @@ class _AccountButton extends ConsumerWidget {
     final name = ref.watch(currentUserNameProvider);
     return Pressable(
       semanticLabel: 'Tài khoản',
-      // TODO(FR-04): mo man Tai khoan
-      onTap: () => showComingSoon(context, 'Tài khoản'),
+      // mo man Tai khoan
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const AccountScreen(),
+          ),
+        );
+      },
       child: SizedBox.square(
         dimension: size,
         child: Center(
@@ -580,7 +594,10 @@ class _GoalCard extends StatelessWidget {
   final DateTime today;
 
   Color get _barColor => switch (status.mood) {
-        PetMood.chubby || PetMood.healthy || PetMood.unknown => AppColors.primaryFocus,
+        PetMood.chubby ||
+        PetMood.healthy ||
+        PetMood.unknown =>
+          AppColors.primaryFocus,
         PetMood.thin => AppColors.coin,
         PetMood.tired || PetMood.starving => AppColors.danger,
       };
@@ -590,7 +607,8 @@ class _GoalCard extends StatelessWidget {
     final month = monthOf(today);
     final total = budget?.total;
 
-    void openSheet() => showBudgetGoalSheet(context, month: month, current: total?.limit);
+    void openSheet() =>
+        showBudgetGoalSheet(context, month: month, current: total?.limit);
 
     final Widget content;
     if (total == null) {
@@ -612,7 +630,8 @@ class _GoalCard extends StatelessWidget {
       final daily = budget!.dailyAllowance(today);
       final dailyLimit = total.limit / daysInMonth(month.year, month.month);
       // 5 ngay gan nhat: dong xu vang = ngay chi khong qua muc trung binh/ngay
-      final recent = (week ?? const <CalendarDay>[]).reversed.take(5).toList().reversed;
+      final recent =
+          (week ?? const <CalendarDay>[]).reversed.take(5).toList().reversed;
       final String hint;
       if (total.remaining < 0) {
         hint = 'Đã vượt ${formatShort(-total.remaining)}';
@@ -632,7 +651,8 @@ class _GoalCard extends StatelessWidget {
                   'Mục tiêu ${formatVnd(total.limit)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.finePrint.copyWith(color: AppColors.inkMuted48),
+                  style:
+                      AppText.finePrint.copyWith(color: AppColors.inkMuted48),
                 ),
               ),
               const Icon(Icons.edit, size: 13, color: AppColors.inkMuted48),
@@ -665,7 +685,9 @@ class _GoalCard extends StatelessWidget {
                     child: Icon(
                       Icons.monetization_on,
                       size: 18,
-                      color: day.total <= dailyLimit ? AppColors.coin : AppColors.hairline,
+                      color: day.total <= dailyLimit
+                          ? AppColors.coin
+                          : AppColors.hairline,
                     ),
                   ),
               ],
@@ -679,7 +701,8 @@ class _GoalCard extends StatelessWidget {
       semanticLabel: 'Mục tiêu chi tháng',
       onTap: openSheet,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.sm, 10, AppSpacing.sm, 10),
+        padding:
+            const EdgeInsets.fromLTRB(AppSpacing.sm, 10, AppSpacing.sm, 10),
         decoration: BoxDecoration(
           color: AppColors.canvas,
           borderRadius: BorderRadius.circular(16),
@@ -705,14 +728,18 @@ class _TodayTotals extends StatelessWidget {
     final total = items.fold<int>(0, (sum, e) => sum + e.amount);
     final photos = items.fold<int>(0, (sum, e) => sum + e.photos.length);
     return SectionCard(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+      padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md, vertical: AppSpacing.sm),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
         children: [
-          Text(formatGrouped(total), style: AppText.tagline.copyWith(fontSize: 26)),
+          Text(formatGrouped(total),
+              style: AppText.tagline.copyWith(fontSize: 26)),
           const SizedBox(width: 4),
-          Text('₫', style: AppText.captionStrong.copyWith(color: AppColors.inkMuted48)),
+          Text('₫',
+              style:
+                  AppText.captionStrong.copyWith(color: AppColors.inkMuted48)),
           const Spacer(),
           Text(
             '${items.length} khoản · $photos ảnh',
@@ -731,8 +758,8 @@ class _TodayStrip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final categories =
-        ref.watch(categoryMapProvider).valueOrNull ?? const <int, ExpenseCategory>{};
+    final categories = ref.watch(categoryMapProvider).valueOrNull ??
+        const <int, ExpenseCategory>{};
 
     return SizedBox(
       height: 214,
@@ -740,7 +767,8 @@ class _TodayStrip extends ConsumerWidget {
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
         itemCount: items.length + 1,
-        separatorBuilder: (context, index) => const SizedBox(width: AppSpacing.sm),
+        separatorBuilder: (context, index) =>
+            const SizedBox(width: AppSpacing.sm),
         itemBuilder: (context, index) {
           if (index == 0) return const _CaptureTile();
           final expense = items[index - 1];
@@ -806,8 +834,16 @@ class _ExpenseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Pressable(
-      // TODO(FR-08): mo man Sua khoan chi
-      onTap: () => showComingSoon(context, 'Sửa khoản chi'),
+      //  mo man Sua khoan chi
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<ExpenseSaveResult>(
+            builder: (_) => AddExpenseScreen(
+              initialExpense: expense,
+            ),
+          ),
+        );
+      },
       child: SizedBox(
         width: 140,
         child: Column(
@@ -824,7 +860,8 @@ class _ExpenseCard extends StatelessWidget {
                       borderRadius: AppRadius.lg,
                     )
                   else
-                    CategoryTile(category: category, borderRadius: AppRadius.lg),
+                    CategoryTile(
+                        category: category, borderRadius: AppRadius.lg),
                   Positioned(
                     left: AppSpacing.xs,
                     bottom: AppSpacing.xs,
