@@ -9,6 +9,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<ExpensePhoto> ExpensePhotos => Set<ExpensePhoto>();
     public DbSet<Budget> Budgets => Set<Budget>();
+    public DbSet<Income> Incomes => Set<Income>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -55,6 +56,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => new { x.UserId, x.CategoryId, x.Month }).IsUnique().HasFilter(null);
             e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.NoAction);
             e.HasOne(x => x.Category).WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        b.Entity<Income>(e =>
+        {
+            e.Property(x => x.Amount).HasPrecision(18, 0);
+            e.Property(x => x.Source).HasMaxLength(50).IsRequired();
+            e.Property(x => x.Note).HasMaxLength(200);
+            e.HasIndex(x => new { x.UserId, x.ReceivedAt });
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.NoAction);
         });
     }
 }

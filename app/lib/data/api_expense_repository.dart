@@ -4,6 +4,7 @@ import '../models/budget.dart';
 import '../models/calendar.dart';
 import '../models/category.dart';
 import '../models/expense.dart';
+import '../models/income.dart';
 import 'api_client.dart';
 import 'expense_repository.dart';
 
@@ -171,6 +172,43 @@ class ApiExpenseRepository implements ExpenseRepository {
       headers: {'Authorization': 'Bearer $token'},
     );
   }
+
+  // ---------------------------------------------------------------------------
+  // Khoan thu
+  // ---------------------------------------------------------------------------
+
+  @override
+  Future<List<Income>> getIncomes({
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    final json = await _api.get('/api/incomes', query: {
+      'from': _day(from),
+      'to': _day(to),
+    }) as Map<String, dynamic>;
+    return (json['items'] as List<dynamic>)
+        .map((i) => Income.fromJson(i as Map<String, dynamic>))
+        .toList();
+  }
+
+  @override
+  Future<Income> addIncome(IncomeDraft draft) async {
+    validateIncomeDraft(draft, DateTime.now());
+    final json =
+        await _api.post('/api/incomes', draft.toJson()) as Map<String, dynamic>;
+    return Income.fromJson(json);
+  }
+
+  @override
+  Future<Income> updateIncome(int id, IncomeDraft draft) async {
+    validateIncomeDraft(draft, DateTime.now());
+    final json = await _api.put('/api/incomes/$id', draft.toJson())
+        as Map<String, dynamic>;
+    return Income.fromJson(json);
+  }
+
+  @override
+  Future<void> deleteIncome(int id) => _api.delete('/api/incomes/$id');
 
   // ---------------------------------------------------------------------------
   // Lich, ngan sach (FR-13 den FR-18)

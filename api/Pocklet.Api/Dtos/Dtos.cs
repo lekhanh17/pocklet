@@ -137,6 +137,30 @@ public class PhotoPatchRequest
 
 public record PhotoCreatedDto(int Id, int ExpenseId, bool IsReceipt);
 
+// ---------- Khoản thu ----------
+
+public class IncomeRequest
+{
+    /// <summary>Số nguyên VND, từ 1 đến 1.000.000.000.</summary>
+    [Range(typeof(long), "1", "1000000000", ErrorMessage = "Số tiền phải từ 1 đến 1.000.000.000 ₫")]
+    public long Amount { get; set; }
+
+    /// <summary>ISO 8601 có múi giờ, ví dụ 2026-12-05T09:00:00+07:00.</summary>
+    [Required(ErrorMessage = "Chọn thời điểm nhận")]
+    public DateTimeOffset? ReceivedAt { get; set; }
+
+    [Required(ErrorMessage = "Chọn nguồn thu")]
+    [MaxLength(50, ErrorMessage = "Nguồn thu tối đa 50 ký tự")]
+    public string Source { get; set; } = "";
+
+    [MaxLength(200, ErrorMessage = "Ghi chú tối đa 200 ký tự")]
+    public string? Note { get; set; }
+}
+
+public record IncomeDto(int Id, long Amount, DateTimeOffset ReceivedAt, string Source, string? Note, DateTimeOffset CreatedAt);
+
+public record IncomeListDto(IReadOnlyList<IncomeDto> Items, long TotalAmount);
+
 // ---------- Lịch ----------
 
 public record CalendarDayDto(string Date, long Total, int Count, int? CoverPhotoId);

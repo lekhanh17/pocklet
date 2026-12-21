@@ -78,3 +78,24 @@ public class Budget
     /// <summary>Thời điểm đã báo "vượt"; null = chưa báo (BR-04).</summary>
     public DateTime? Warned100At { get; set; }
 }
+
+/// <summary>Khoản thu (lương, thưởng, được cho...). Tách bảng riêng để không ảnh hưởng ngân sách và lịch chi.</summary>
+public class Income
+{
+    public int Id { get; set; }
+    public int UserId { get; set; }
+    public User? User { get; set; }
+
+    /// <summary>Số nguyên VND, từ 1 đến 1.000.000.000.</summary>
+    public decimal Amount { get; set; }
+
+    /// <summary>Thời điểm nhận theo UTC; không được sau hiện tại.</summary>
+    public DateTime ReceivedAt { get; set; }
+
+    /// <summary>Nguồn thu, ví dụ "Lương", "Thưởng", "Được cho", "Khác".</summary>
+    public string Source { get; set; } = "";
+
+    public string? Note { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+}

@@ -10,6 +10,7 @@ import '../models/budget.dart';
 import '../models/calendar.dart';
 import '../models/category.dart';
 import '../models/expense.dart';
+import '../models/income.dart';
 
 // ---------------------------------------------------------------------------
 // Ngay hom nay
@@ -104,6 +105,14 @@ final budgetOverviewProvider = FutureProvider.family<BudgetOverview, DateTime>(
   (ref, month) => ref.watch(expenseRepositoryProvider).getBudgets(month),
 );
 
+/// Khoan thu cua mot thang (man Thong ke), moi nhat truoc.
+final monthIncomesProvider = FutureProvider.family<List<Income>, DateTime>(
+  (ref, month) => ref.watch(expenseRepositoryProvider).getIncomes(
+        from: DateTime(month.year, month.month, 1),
+        to: DateTime(month.year, month.month + 1, 0),
+      ),
+);
+
 /// 7 ngay qua cho Trang chu (FR-19), ngay cu nhat dung dau.
 final last7DaysProvider = FutureProvider<List<CalendarDay>>((ref) async {
   final today = ref.watch(todayProvider);
@@ -186,6 +195,7 @@ void refreshExpenseData(WidgetRef ref) {
   ref.invalidate(calendarMonthProvider);
   ref.invalidate(budgetOverviewProvider);
   ref.invalidate(last7DaysProvider);
+  ref.invalidate(monthIncomesProvider);
 }
 
 /// Qua ngay moi: neu Lich dang chon "hom nay" cu thi chuyen sang hom nay moi

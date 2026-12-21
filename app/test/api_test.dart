@@ -7,6 +7,7 @@ import 'package:pocklet/core/errors.dart';
 import 'package:pocklet/data/api_auth_repository.dart';
 import 'package:pocklet/data/api_client.dart';
 import 'package:pocklet/data/api_expense_repository.dart';
+import 'package:pocklet/models/income.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Phien dang nhap gia, con han 7 ngay.
@@ -151,5 +152,46 @@ void main() {
       {'categoryId': null, 'limitAmount': 3000000},
       {'categoryId': 1, 'limitAmount': 1500000},
     ]);
+  });
+
+  test('Khoan thu: doc danh sach va gui dung JSON khi them', () async {
+    Map<String, dynamic>? sent;
+    final api = await _client(MockClient((req) async {
+      expect(req.url.path, '/api/incomes');
+      if (req.method == 'GET') {
+        expect(req.url.queryParameters['from'], '2026-12-01');
+        expect(req.url.queryParameters['to'], '2026-12-31');
+        return _json({
+          'items': [
+            {
+              'id': 3,
+              'amount': 8000000,
+              'receivedAt': '2026-12-05T09:00:00+07:00',
+              'source': 'Lương',
+              'note': null,
+              'createdAt': '2026-12-05T09:01:00+07:00',
+            },
+          ],
+          'totalAmount': 8000000,
+        });
+      }
+      sent = jsonDecode(req.body) as Map<String, dynamic>;
+      return _json({...sent!, 'id': 4, 'createdAt': '2026-12-10T08:00:00+07:00'}, 201);
+    }));
+    final repo = ApiExpenseRepository(api);
+
+    final list = await repo.getIncomes(
+        from: DateTime(2026, 12, 1), to: DateTime(2026, 12, 31));
+    expect(list.single.source, 'Lương');
+    expect(list.single.amount, 8000000);
+
+    final added = await repo.addIncome(IncomeDraft(
+      amount: 500000,
+      receivedAt: DateTime(2026, 12, 10, 8),
+      source: 'Thưởng',
+    ));
+    expect(sent?['amount'], 500000);
+    expect(sent?['source'], 'Thưởng');
+    expect(added.id, 4);
   });
 }
