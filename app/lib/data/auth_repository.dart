@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../l10n/app_strings.dart';
+
 // Thông tin được phép đưa lên giao diện, không chứa mật khẩu.
 class AccountProfile {
   const AccountProfile({
@@ -79,19 +81,19 @@ class MockAuthRepository implements AuthRepository {
     final cleanedEmail = email.trim().toLowerCase();
 
     if (cleanedName.isEmpty || cleanedName.length > 50) {
-      throw ArgumentError('Tên phải có từ 1 đến 50 ký tự');
+      throw ArgumentError(tr.nameLength);
     }
 
     if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(cleanedEmail)) {
-      throw ArgumentError('Email không hợp lệ');
+      throw ArgumentError(tr.emailInvalid);
     }
 
     if (password.length < 8) {
-      throw ArgumentError('Mật khẩu phải có ít nhất 8 ký tự');
+      throw ArgumentError(tr.passwordTooShort);
     }
 
     if (_accounts.containsKey(cleanedEmail)) {
-      throw StateError('Email đã được đăng ký');
+      throw StateError(tr.emailTaken);
     }
 
     _accounts[cleanedEmail] = _DemoAccount(
@@ -111,7 +113,7 @@ class MockAuthRepository implements AuthRepository {
     final account = _accounts[cleanedEmail];
 
     if (account == null || account.password != password) {
-      throw StateError('Email hoặc mật khẩu không đúng');
+      throw StateError(tr.wrongLogin);
     }
 
     _currentEmail = account.email;
@@ -126,13 +128,13 @@ class MockAuthRepository implements AuthRepository {
   Future<void> updateDisplayName(String name) async {
     final account = _accounts[_currentEmail];
     if (account == null) {
-      throw StateError('Vui lòng đăng nhập');
+      throw StateError(tr.pleaseLogin);
     }
 
     final cleaned = name.trim();
 
     if (cleaned.isEmpty || cleaned.length > 50) {
-      throw ArgumentError('Tên phải có từ 1 đến 50 ký tự');
+      throw ArgumentError(tr.nameLength);
     }
 
     account.displayName = cleaned;
@@ -147,19 +149,19 @@ class MockAuthRepository implements AuthRepository {
 
     final account = _accounts[_currentEmail];
     if (account == null) {
-      throw StateError('Vui lòng đăng nhập');
+      throw StateError(tr.pleaseLogin);
     }
 
     if (currentPassword != account.password) {
-      throw StateError('Mật khẩu hiện tại không đúng');
+      throw StateError(tr.currentPasswordWrong);
     }
 
     if (newPassword.length < 8) {
-      throw ArgumentError('Mật khẩu mới phải có ít nhất 8 ký tự');
+      throw ArgumentError(tr.newPasswordTooShort);
     }
 
     if (newPassword == currentPassword) {
-      throw ArgumentError('Mật khẩu mới phải khác mật khẩu hiện tại');
+      throw ArgumentError(tr.newPasswordSame);
     }
 
     account.password = newPassword;

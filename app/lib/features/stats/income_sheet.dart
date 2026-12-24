@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/errors.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
+import '../../l10n/app_strings.dart';
 import '../../models/income.dart';
 import '../../providers/app_providers.dart';
 import '../expense_form/amount_keypad.dart';
@@ -106,14 +107,13 @@ class _IncomeSheetState extends ConsumerState<_IncomeSheet> {
       }
       if (!mounted) return;
       ref.invalidate(monthIncomesProvider);
-      Navigator.of(context).pop(_editing
-          ? 'Đã sửa khoản thu'
-          : 'Đã thêm khoản thu ${formatVnd(_amount)}');
+      Navigator.of(context)
+          .pop(_editing ? tr.incomeEdited : tr.incomeAdded(formatVnd(_amount)));
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Không lưu được khoản thu. ${friendlyError(e)}')),
+        SnackBar(content: Text(tr.saveIncomeFailed(friendlyError(e)))),
       );
     }
   }
@@ -124,17 +124,18 @@ class _IncomeSheetState extends ConsumerState<_IncomeSheet> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Xoá khoản thu?'),
-        content: Text('${income.source} · ${formatVnd(income.amount)}'),
+        title: Text(tr.deleteIncomeTitle),
+        content: Text(
+            '${incomeSourceLabel(income.source)} · ${formatVnd(income.amount)}'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Huỷ'),
+            child: Text(tr.cancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Xoá'),
+            child: Text(tr.delete),
           ),
         ],
       ),
@@ -146,12 +147,12 @@ class _IncomeSheetState extends ConsumerState<_IncomeSheet> {
       await ref.read(expenseRepositoryProvider).deleteIncome(income.id);
       if (!mounted) return;
       ref.invalidate(monthIncomesProvider);
-      Navigator.of(context).pop('Đã xoá khoản thu');
+      Navigator.of(context).pop(tr.incomeDeleted);
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Không xoá được khoản thu. ${friendlyError(e)}')),
+        SnackBar(content: Text(tr.deleteIncomeFailed(friendlyError(e)))),
       );
     }
   }
@@ -172,7 +173,7 @@ class _IncomeSheetState extends ConsumerState<_IncomeSheet> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    _editing ? 'Sửa khoản thu' : 'Thêm khoản thu',
+                    _editing ? tr.editIncome : tr.addIncome,
                     textAlign: TextAlign.center,
                     style: AppText.tagline,
                   ),
@@ -181,6 +182,7 @@ class _IncomeSheetState extends ConsumerState<_IncomeSheet> {
                     fit: BoxFit.scaleDown,
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
+                      textDirection: amountRowDirection,
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [
@@ -200,7 +202,7 @@ class _IncomeSheetState extends ConsumerState<_IncomeSheet> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  Text('Nguồn thu', style: AppText.captionStrong),
+                  Text(tr.incomeSource, style: AppText.captionStrong),
                   const SizedBox(height: AppSpacing.xs),
                   Wrap(
                     spacing: AppSpacing.xs,
@@ -208,7 +210,7 @@ class _IncomeSheetState extends ConsumerState<_IncomeSheet> {
                     children: [
                       for (final source in incomeSources)
                         ChoiceChip(
-                          label: Text(source),
+                          label: Text(incomeSourceLabel(source)),
                           selected: _source == source,
                           onSelected: _saving
                               ? null
@@ -220,7 +222,7 @@ class _IncomeSheetState extends ConsumerState<_IncomeSheet> {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.event_outlined),
-                    title: const Text('Ngày nhận'),
+                    title: Text(tr.receivedDate),
                     trailing: Text(formatFullDay(_receivedAt),
                         style: AppText.captionStrong),
                     onTap: _saving ? null : _pickDate,
@@ -229,8 +231,8 @@ class _IncomeSheetState extends ConsumerState<_IncomeSheet> {
                     controller: _note,
                     maxLength: 200,
                     enabled: !_saving,
-                    decoration: const InputDecoration(
-                      labelText: 'Ghi chú (không bắt buộc)',
+                    decoration: InputDecoration(
+                      labelText: tr.noteOptional,
                       prefixIcon: Icon(Icons.edit_note),
                     ),
                   ),
@@ -244,7 +246,7 @@ class _IncomeSheetState extends ConsumerState<_IncomeSheet> {
                             style: OutlinedButton.styleFrom(
                                 foregroundColor: AppColors.danger),
                             icon: const Icon(Icons.delete_outline),
-                            label: const Text('Xoá'),
+                            label: Text(tr.delete),
                           ),
                         ),
                         const SizedBox(width: AppSpacing.sm),
@@ -253,7 +255,7 @@ class _IncomeSheetState extends ConsumerState<_IncomeSheet> {
                         flex: 2,
                         child: FilledButton(
                           onPressed: _amount > 0 && !_saving ? _save : null,
-                          child: Text(_saving ? 'Đang lưu…' : 'Lưu khoản thu'),
+                          child: Text(_saving ? tr.saving : tr.saveIncome),
                         ),
                       ),
                     ],

@@ -8,6 +8,7 @@ import '../../core/date_utils.dart';
 import '../../core/errors.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
+import '../../l10n/app_strings.dart';
 import '../../models/category.dart';
 import '../../models/income.dart';
 import '../../providers/app_providers.dart';
@@ -145,10 +146,10 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Thống kê'),
+        title: Text(tr.stats),
         actions: [
           IconButton(
-            tooltip: 'Thêm khoản thu',
+            tooltip: tr.addIncome,
             onPressed: () => _openIncome(),
             icon: const Icon(Icons.add_circle_outline),
           ),
@@ -160,16 +161,16 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               IconButton(
-                tooltip: 'Tháng trước',
+                tooltip: tr.previousMonth,
                 onPressed: () => _changeMonth(-1),
                 icon: const Icon(Icons.chevron_left),
               ),
               Text(
-                'Tháng ${_month.month}/${_month.year}',
+                tr.monthYear(_month),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               IconButton(
-                tooltip: 'Tháng sau',
+                tooltip: tr.nextMonth,
                 onPressed: canGoNext ? () => _changeMonth(1) : null,
                 icon: const Icon(Icons.chevron_right),
               ),
@@ -185,11 +186,11 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('Không tải được thống kê. ${friendlyError(error)}'),
+                    Text(tr.statsLoadFailed(friendlyError(error))),
                     TextButton(
                       onPressed: () =>
                           ref.invalidate(monthlyStatsProvider(_month)),
-                      child: const Text('Thử lại'),
+                      child: Text(tr.retry),
                     ),
                   ],
                 ),
@@ -211,15 +212,13 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
 
     final String comparison;
     if (data.previousTotal == 0) {
-      comparison = 'Tháng trước không có chi tiêu, chưa tính tỷ lệ thay đổi.';
+      comparison = tr.noPreviousSpending;
     } else if (difference == 0) {
-      comparison = 'Bằng tháng trước.';
+      comparison = tr.sameAsPrevious;
     } else {
       final percent = difference.abs() / data.previousTotal * 100;
-      final direction = difference > 0 ? 'Tăng' : 'Giảm';
-
-      comparison = '$direction ${formatVnd(difference.abs())} '
-          '(${percent.toStringAsFixed(1)}%) so với tháng trước.';
+      comparison = tr.comparison(
+          difference > 0, formatVnd(difference.abs()), percent.toStringAsFixed(1));
     }
 
     final titleStyle = Theme.of(context).textTheme.titleMedium;
@@ -236,29 +235,28 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Tổng chi trong tháng'),
+                Text(tr.totalSpentInMonth),
                 const SizedBox(height: 8),
                 Text(
                   formatVnd(data.total),
                   style: Theme.of(context).textTheme.headlineMedium,
                 ),
                 const SizedBox(height: 8),
-                Text('${data.count} khoản chi'),
+                Text(tr.expenseCount(data.count)),
                 const SizedBox(height: 12),
-                Text('Tháng trước: ${formatVnd(data.previousTotal)}'),
+                Text(tr.previousMonthTotal(formatVnd(data.previousTotal))),
                 const SizedBox(height: 4),
                 Text(comparison),
                 const SizedBox(height: 8),
-                const Text(
-                  'So sánh tổng đã ghi nhận của hai tháng; '
-                  'tháng hiện tại có thể chưa kết thúc.',
+                Text(
+                  tr.comparisonNote,
                 ),
               ],
             ),
           ),
         ),
         const SizedBox(height: 20),
-        Text('Chi theo ngày', style: titleStyle),
+        Text(tr.spendingByDay, style: titleStyle),
         const SizedBox(height: 8),
         Card(
           child: Padding(
@@ -270,12 +268,12 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           ),
         ),
         const SizedBox(height: 20),
-        Text('Chi tiêu theo danh mục', style: titleStyle),
+        Text(tr.spendingByCategory, style: titleStyle),
         const SizedBox(height: 8),
         if (entries.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(24),
-            child: Text('Tháng này chưa có khoản chi.'),
+            child: Text(tr.noExpensesThisMonth),
           )
         else
           Card(
@@ -297,18 +295,18 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         const SizedBox(height: 20),
         Row(
           children: [
-            Expanded(child: Text('Khoản thu', style: titleStyle)),
+            Expanded(child: Text(tr.incomes, style: titleStyle)),
             TextButton.icon(
               onPressed: () => _openIncome(),
               icon: const Icon(Icons.add),
-              label: const Text('Thêm'),
+              label: Text(tr.add),
             ),
           ],
         ),
         if (data.incomes.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(24),
-            child: Text('Tháng này chưa có khoản thu.'),
+            child: Text(tr.noIncomesThisMonth),
           ),
         for (final income in data.incomes) _incomeTile(income),
       ],
@@ -326,10 +324,10 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           children: [
             Row(
               children: [
-                _amountColumn('Thu', data.incomeTotal, AppColors.primary),
-                _amountColumn('Chi', data.total, AppColors.danger),
+                _amountColumn(tr.income, data.incomeTotal, AppColors.primary),
+                _amountColumn(tr.spent, data.total, AppColors.danger),
                 _amountColumn(
-                  'Còn lại',
+                  tr.balance,
                   balance,
                   balance < 0 ? AppColors.danger : AppColors.ink,
                 ),
@@ -338,13 +336,13 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             if (data.incomes.isEmpty) ...[
               const SizedBox(height: 12),
               Text(
-                'Thêm khoản thu (lương, thưởng...) để biết tháng này còn dư bao nhiêu.',
+                tr.incomePrompt,
                 style: AppText.caption.copyWith(color: AppColors.inkMuted48),
               ),
             ] else if (balance < 0) ...[
               const SizedBox(height: 12),
               Text(
-                'Tháng này đã chi nhiều hơn số đã thu ${formatVnd(-balance)}.',
+                tr.overspentIncome(formatVnd(-balance)),
                 style: AppText.caption.copyWith(color: AppColors.danger),
               ),
             ],
@@ -352,7 +350,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             FilledButton.tonalIcon(
               onPressed: () => _openIncome(),
               icon: const Icon(Icons.add),
-              label: const Text('Thêm khoản thu'),
+              label: Text(tr.addIncome),
             ),
           ],
         ),
@@ -388,7 +386,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           backgroundColor: AppColors.primaryOnDark,
           child: Icon(Icons.savings_outlined, color: AppColors.primary),
         ),
-        title: Text(income.source),
+        title: Text(incomeSourceLabel(income.source)),
         subtitle: Text(note == null
             ? formatFullDay(income.receivedAt)
             : '${formatFullDay(income.receivedAt)} · $note'),
@@ -419,7 +417,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                   color: category?.color,
                 ),
                 const SizedBox(width: 8),
-                Expanded(child: Text(category?.name ?? 'Khác')),
+                Expanded(child: Text(category?.name ?? tr.other)),
                 Text(formatVnd(amount)),
               ],
             ),
@@ -453,9 +451,9 @@ class _DailyChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final maxSpent = dailyTotals.fold<int>(0, max);
     if (maxSpent == 0) {
-      return const SizedBox(
+      return SizedBox(
         height: 80,
-        child: Center(child: Text('Chưa có khoản chi nào trong tháng.')),
+        child: Center(child: Text(tr.noExpensesInChart)),
       );
     }
 
@@ -507,7 +505,7 @@ class _DailyChart extends StatelessWidget {
                   getTooltipColor: (_) => AppColors.tile1,
                   getTooltipItem: (group, groupIndex, rod, rodIndex) =>
                       BarTooltipItem(
-                    'Ngày ${group.x}\n${formatVnd(rod.toY.round())}',
+                    tr.chartDay(group.x, formatVnd(rod.toY.round())),
                     const TextStyle(color: Colors.white, fontSize: 12),
                   ),
                 ),
@@ -546,8 +544,7 @@ class _DailyChart extends StatelessWidget {
         if (budget != null && budget > 0) ...[
           const SizedBox(height: 8),
           Text(
-            'Đường gạch: mức chi mỗi ngày theo mục tiêu (${formatVnd(budget)}). '
-            'Cột đỏ là ngày chi vượt mức này.',
+            tr.chartLegend(formatVnd(budget)),
             style: AppText.finePrint.copyWith(color: AppColors.inkMuted48),
           ),
         ],
@@ -602,7 +599,7 @@ class _CategoryPie extends StatelessWidget {
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Tổng chi',
+              Text(tr.totalSpent,
                   style:
                       AppText.finePrint.copyWith(color: AppColors.inkMuted48)),
               Text(formatShort(total), style: AppText.bodyStrong),

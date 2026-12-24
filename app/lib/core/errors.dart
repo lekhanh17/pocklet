@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../l10n/app_strings.dart';
+
 /// Loi tra ve tu API
 class ApiException implements Exception {
   const ApiException(this.message, {this.statusCode});
@@ -16,15 +18,15 @@ class ApiException implements Exception {
 }
 
 /// Cau bao loi cho nguoi dung.
-/// - ArgumentError: loi kiem tra du lieu, da viet san bang tieng Viet (vi du
+/// - ArgumentError: loi kiem tra du lieu, da viet san theo ngon ngu dang chon (vi du
 ///   "Số tiền phải từ 1 đến 1.000.000.000 ₫") nen hien nguyen van.
-/// - ApiException: thong bao cua server (ProblemDetails) hoac loi mang, cung hien nguyen van.
+/// - ApiException: loi mang, hoac thong bao cua server (tieng Viet, doi theo ngon ngu dang chon).
 /// - Loi khac (loi lap trinh): ban release chi hien cau chung,
 ///   khong lo chi tiet ky thuat; ban debug hien day du de de sua.
 String friendlyError(Object error) {
   if (error is ArgumentError && error.message is String) {
     return error.message as String;
   }
-  if (error is ApiException) return error.message;
-  return kDebugMode ? '$error' : 'Kiểm tra kết nối mạng rồi thử lại.';
+  if (error is ApiException) return tr.serverMessage(error.message);
+  return kDebugMode ? '$error' : tr.checkNetwork;
 }

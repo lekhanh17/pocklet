@@ -1,50 +1,66 @@
 import '../core/date_utils.dart';
+import '../l10n/app_strings.dart';
 import 'budget.dart';
 
 /// Ban dong hanh nguoi dung chon luc mo app lan dau.
 enum PetKind {
-  pig('Heo đất'),
-  cat('Mèo'),
-  dog('Cún');
+  pig,
+  cat,
+  dog;
 
-  const PetKind(this.label);
-
-  final String label;
+  String get label => switch (this) {
+        PetKind.pig => tr.petPig,
+        PetKind.cat => tr.petCat,
+        PetKind.dog => tr.petDog,
+      };
 }
 
 /// Trang thai cua pet theo nhip chi trong thang.
 enum PetMood {
   /// Chua dat muc tieu thang.
-  unknown('Chờ mục tiêu', 'Đặt mục tiêu chi tháng này để nuôi mình nhé!', 0.9,
-      0.88),
+  unknown(0.9, 0.88),
 
   /// Nhip chi <= 80%.
-  chubby('Béo tròn', 'No căng luôn! Tháng này bạn tiêu khéo quá.', 1.0, 1.0),
+  chubby(1.0, 1.0),
 
   /// 80% < nhip <= 100%.
-  healthy('Khoẻ mạnh', 'Đang đúng nhịp, giữ vậy nhé!', 0.9, 0.88),
+  healthy(0.9, 0.88),
 
   /// 100% < nhip <= 120%.
-  thin('Hơi gầy', 'Hôm nay mình hơi đói rồi đó…', 0.8, 0.76),
+  thin(0.8, 0.76),
 
   /// 120% < nhip <= 150%.
-  tired('Gầy, mệt', 'Mình mệt quá… bớt chi một chút nha.', 0.7, 0.64),
+  tired(0.7, 0.64),
 
   /// Nhip > 150% hoac da vuot muc tieu ca thang.
-  starving('Đói lả', 'Mình đói lả rồi, cứu mình với!', 0.6, 0.54);
+  starving(0.6, 0.54);
 
-  const PetMood(this.label, this.speech, this.scale, this.bodyWidth);
-
-  final String label;
-
-  /// Cau pet noi trong bong bong.
-  final String speech;
+  const PetMood(this.scale, this.bodyWidth);
 
   /// Kich thuoc tong the (1 = to nhat).
   final double scale;
 
   /// Do beo cua than (1 = tron nhat).
   final double bodyWidth;
+
+  String get label => switch (this) {
+        PetMood.unknown => tr.moodUnknown,
+        PetMood.chubby => tr.moodChubby,
+        PetMood.healthy => tr.moodHealthy,
+        PetMood.thin => tr.moodThin,
+        PetMood.tired => tr.moodTired,
+        PetMood.starving => tr.moodStarving,
+      };
+
+  /// Cau pet noi trong bong bong.
+  String get speech => switch (this) {
+        PetMood.unknown => tr.speechUnknown,
+        PetMood.chubby => tr.speechChubby,
+        PetMood.healthy => tr.speechHealthy,
+        PetMood.thin => tr.speechThin,
+        PetMood.tired => tr.speechTired,
+        PetMood.starving => tr.speechStarving,
+      };
 }
 
 /// Ket qua tinh trang thai pet.

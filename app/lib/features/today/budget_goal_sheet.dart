@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/errors.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
+import '../../l10n/app_strings.dart';
 import '../../providers/app_providers.dart';
 import '../../widgets/pressable.dart';
 import '../expense_form/amount_keypad.dart';
@@ -66,7 +67,7 @@ class _BudgetGoalSheetState extends ConsumerState<_BudgetGoalSheet> {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Không lưu được mục tiêu. ${friendlyError(e)}')),
+        SnackBar(content: Text(tr.saveGoalFailed(friendlyError(e)))),
       );
     }
   }
@@ -81,11 +82,11 @@ class _BudgetGoalSheetState extends ConsumerState<_BudgetGoalSheet> {
               AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
           child: Column(
             children: [
-              Text('Mục tiêu chi tháng ${widget.month.month}',
+              Text(tr.monthGoalTitle(widget.month.month),
                   style: AppText.tagline),
               const SizedBox(height: AppSpacing.xxs),
               Text(
-                'Chi đúng nhịp mục tiêu thì bạn đồng hành sẽ luôn khoẻ mạnh.',
+                tr.goalHint,
                 textAlign: TextAlign.center,
                 style: AppText.caption.copyWith(color: AppColors.inkMuted48),
               ),
@@ -94,6 +95,7 @@ class _BudgetGoalSheetState extends ConsumerState<_BudgetGoalSheet> {
                 fit: BoxFit.scaleDown,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
+                  textDirection: amountRowDirection,
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
                   children: [
@@ -148,7 +150,7 @@ class _BudgetGoalSheetState extends ConsumerState<_BudgetGoalSheet> {
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: _amount > 0 && !_saving ? _save : null,
-                  child: Text(_saving ? 'Đang lưu…' : 'Lưu mục tiêu'),
+                  child: Text(_saving ? tr.saving : tr.saveGoal),
                 ),
               ),
             ],

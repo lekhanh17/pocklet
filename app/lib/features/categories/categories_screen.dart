@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/errors.dart';
+import '../../l10n/app_strings.dart';
 import '../../models/category.dart';
 import '../../providers/app_providers.dart';
 
@@ -58,7 +59,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(
-          category == null ? 'Thêm danh mục' : 'Sửa danh mục',
+          category == null ? tr.addCategory : tr.editCategory,
         ),
         content: Form(
           key: formKey,
@@ -67,15 +68,15 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
             autofocus: true,
             maxLength: 50,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'Tên danh mục',
+            decoration: InputDecoration(
+              labelText: tr.categoryName,
               border: OutlineInputBorder(),
             ),
             validator: (value) {
               final text = value?.trim() ?? '';
 
               if (text.isEmpty || text.length > 50) {
-                return 'Nhập tên từ 1 đến 50 ký tự';
+                return tr.enterCategoryName;
               }
 
               return null;
@@ -86,7 +87,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Hủy'),
+            child: Text(tr.cancel),
           ),
           FilledButton(
             onPressed: () {
@@ -95,7 +96,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                 Navigator.pop(dialogContext, enteredName);
               }
             },
-            child: const Text('Lưu'),
+            child: Text(tr.save),
           ),
         ],
       ),
@@ -113,7 +114,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
           await repo.updateCategory(category.id, name);
         }
       },
-      category == null ? 'Đã thêm danh mục' : 'Đã sửa danh mục',
+      category == null ? tr.categoryAdded : tr.categoryEdited,
     );
   }
 
@@ -123,19 +124,18 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('Xóa danh mục ${category.name}?'),
-        content: const Text(
-          'Các khoản chi thuộc danh mục này sẽ chuyển sang Khác. '
-          'Số tiền, ghi chú và ảnh vẫn được giữ nguyên.',
+        title: Text(tr.deleteCategoryTitle(category.name)),
+        content: Text(
+          tr.deleteCategoryMessage,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Hủy'),
+            child: Text(tr.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Xóa'),
+            child: Text(tr.delete),
           ),
         ],
       ),
@@ -147,7 +147,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
 
     await _perform(
       () => repo.deleteCategory(category.id),
-      'Đã xóa danh mục và chuyển khoản chi sang Khác',
+      tr.categoryDeleted,
     );
   }
 
@@ -157,10 +157,10 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Quản lý danh mục'),
+        title: Text(tr.manageCategories),
         actions: [
           IconButton(
-            tooltip: 'Thêm danh mục',
+            tooltip: tr.addCategory,
             onPressed: _busy ? null : () => _editCategory(),
             icon: const Icon(Icons.add),
           ),
@@ -179,13 +179,13 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                     Text(friendlyError(error)),
                     TextButton(
                       onPressed: () => ref.invalidate(categoriesProvider),
-                      child: const Text('Thử lại'),
+                      child: Text(tr.retry),
                     ),
                   ],
                 ),
               ),
               data: (list) => list.isEmpty
-                  ? const Center(child: Text('Chưa có danh mục'))
+                  ? Center(child: Text(tr.noCategories))
                   : ListView.separated(
                       padding: const EdgeInsets.all(16),
                       itemCount: list.length,
@@ -201,8 +201,8 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                           title: Text(category.name),
                           subtitle: Text(
                             category.isDefault
-                                ? 'Danh mục mặc định'
-                                : 'Danh mục cá nhân',
+                                ? tr.defaultCategoryLabel
+                                : tr.personalCategoryLabel,
                           ),
                           trailing: category.isDefault
                               ? const Icon(Icons.lock_outline, size: 20)
@@ -210,14 +210,14 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     IconButton(
-                                      tooltip: 'Sửa danh mục',
+                                      tooltip: tr.editCategory,
                                       onPressed: _busy
                                           ? null
                                           : () => _editCategory(category),
                                       icon: const Icon(Icons.edit_outlined),
                                     ),
                                     IconButton(
-                                      tooltip: 'Xóa danh mục',
+                                      tooltip: tr.deleteCategory,
                                       onPressed: _busy
                                           ? null
                                           : () => _deleteCategory(category),

@@ -1,5 +1,6 @@
 import 'package:flutter/painting.dart';
 
+import '../l10n/app_strings.dart';
 import '../models/budget.dart';
 import '../models/calendar.dart';
 import '../models/category.dart';
@@ -72,7 +73,7 @@ class ApiExpenseRepository implements ExpenseRepository {
   String _validateCategoryName(String name) {
     final cleaned = name.trim();
     if (cleaned.isEmpty || cleaned.length > 50) {
-      throw ArgumentError('Tên danh mục phải có từ 1 đến 50 ký tự');
+      throw ArgumentError(tr.categoryNameLength);
     }
     return cleaned;
   }
@@ -131,11 +132,11 @@ class ApiExpenseRepository implements ExpenseRepository {
   /// Kiem tra truoc o app (BR-01, BR-02) de khoi goi mang khi da biet sai.
   void _validateDraft(ExpenseDraft draft) {
     if (draft.amount < 1 || draft.amount > maxExpenseAmount) {
-      throw ArgumentError('Số tiền phải từ 1 đến 1.000.000.000 ₫');
+      throw ArgumentError(tr.amountRange);
     }
     // Cho lech 1 phut vi dong ho dien thoai va may chu co the khac nhau.
     if (draft.spentAt.isAfter(DateTime.now().add(const Duration(minutes: 1)))) {
-      throw ArgumentError('Không chọn được thời điểm sau hiện tại');
+      throw ArgumentError(tr.futureTime);
     }
   }
 
@@ -232,7 +233,7 @@ class ApiExpenseRepository implements ExpenseRepository {
   /// dang co roi gui kem, chi doi dong tong (categoryId null).
   @override
   Future<void> setMonthlyBudget(DateTime month, int limit) async {
-    if (limit <= 0) throw ArgumentError('Mục tiêu phải lớn hơn 0');
+    if (limit <= 0) throw ArgumentError(tr.goalPositive);
     _checkLimit(limit);
     final current = await getBudgets(month);
     await _putBudgets(month, [
@@ -261,7 +262,7 @@ class ApiExpenseRepository implements ExpenseRepository {
 
   void _checkLimit(int limit) {
     if (limit < 1 || limit > maxExpenseAmount) {
-      throw ArgumentError('Hạn mức phải từ 1 đến 1.000.000.000 ₫');
+      throw ArgumentError(tr.limitRange);
     }
   }
 

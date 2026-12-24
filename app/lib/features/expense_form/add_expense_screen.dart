@@ -10,6 +10,7 @@ import '../../core/errors.dart';
 import '../../core/format.dart';
 import '../../core/image_compress.dart';
 import '../../core/theme.dart';
+import '../../l10n/app_strings.dart';
 import '../../models/category.dart';
 import '../../models/expense.dart';
 import '../../providers/app_providers.dart';
@@ -113,7 +114,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     final remaining =
         maxPhotosPerExpense - _existingPhotoCount - _photos.length;
     if (remaining <= 0) {
-      _showMessage('Tối đa $maxPhotosPerExpense ảnh mỗi khoản chi');
+      _showMessage(tr.maxPhotos(maxPhotosPerExpense));
       return;
     }
     final source = await showModalBottomSheet<ImageSource>(
@@ -127,13 +128,13 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined,
                   color: AppColors.primary),
-              title: const Text('Chụp ảnh'),
+              title: Text(tr.takePhoto),
               onTap: () => Navigator.pop(context, ImageSource.camera),
             ),
             ListTile(
               leading: const Icon(Icons.photo_library_outlined,
                   color: AppColors.primary),
-              title: const Text('Chọn từ thư viện'),
+              title: Text(tr.fromGallery),
               onTap: () => Navigator.pop(context, ImageSource.gallery),
             ),
           ],
@@ -164,8 +165,9 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     } on PlatformException {
       // Thuong la chua cap quyen camera / thu vien anh
       if (mounted)
-        _showMessage(
-            'Không mở được ${source == ImageSource.camera ? 'camera' : 'thư viện ảnh'}. Kiểm tra quyền trong Cài đặt.');
+        _showMessage(source == ImageSource.camera
+            ? tr.cameraFailedPermission
+            : tr.galleryFailed);
       return;
     }
     if (!mounted || paths.isEmpty) return;
@@ -194,7 +196,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     var picked = DateTime(date.year, date.month, date.day, t.hour, t.minute);
     if (picked.isAfter(DateTime.now())) {
       picked = DateTime.now();
-      _showMessage('Không chọn được thời điểm sau hiện tại');
+      _showMessage(tr.futureTime);
     }
     setState(() => _spentAt = picked);
   }
@@ -204,9 +206,9 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     final day = dateOnly(_spentAt);
     final String dayLabel;
     if (day == today) {
-      dayLabel = 'Hôm nay';
+      dayLabel = tr.today;
     } else if (day == DateTime(today.year, today.month, today.day - 1)) {
-      dayLabel = 'Hôm qua';
+      dayLabel = tr.yesterday;
     } else {
       dayLabel = formatFullDay(_spentAt);
     }
@@ -223,18 +225,18 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Xóa khoản chi?'),
-        content: const Text(
-          'Khoản chi và các ảnh đi kèm sẽ được xóa.',
+        title: Text(tr.deleteExpenseTitle),
+        content: Text(
+          tr.deleteExpenseMessage,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Hủy'),
+            child: Text(tr.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Xóa'),
+            child: Text(tr.delete),
           ),
         ],
       ),
@@ -249,7 +251,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      _showMessage('Không xóa được khoản chi. ${friendlyError(e)}');
+      _showMessage(tr.deleteExpenseFailed(friendlyError(e)));
       return;
     }
 
@@ -286,7 +288,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       // NFR-08: giu nguyen du lieu tren form de thu lai
       if (!mounted) return;
       setState(() => _saving = false);
-      _showMessage('Không lưu được khoản chi. ${friendlyError(e)}');
+      _showMessage(tr.saveExpenseFailed(friendlyError(e)));
       return;
     }
 
@@ -337,15 +339,14 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     return showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Bỏ qua ảnh không đọc được'),
+        title: Text(tr.unreadableTitle),
         content: Text(
-          'Khoản chi đã được lưu, nhưng $count ảnh bị hỏng hoặc có định dạng '
-          'không hỗ trợ nên không tải lên. Bạn có thể thêm ảnh khác sau.',
+          tr.unreadableMessage(count),
         ),
         actions: [
           FilledButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Đã hiểu'),
+            child: Text(tr.gotIt),
           ),
         ],
       ),
@@ -357,19 +358,18 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        title: const Text('Chưa tải được ảnh'),
+        title: Text(tr.uploadFailedTitle),
         content: Text(
-          'Khoản chi đã được lưu, nhưng $count ảnh chưa tải lên được. '
-          'Kiểm tra mạng rồi thử lại.',
+          tr.uploadFailedMessage(count),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Bỏ qua'),
+            child: Text(tr.skip),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Thử lại'),
+            child: Text(tr.retry),
           ),
         ],
       ),
@@ -389,16 +389,16 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       canPop: !_saving,
       child: Scaffold(
         appBar: AppBar(
-          leadingWidth: 80,
+          leadingWidth: 96, // du cho "Cancel"
           leading: TextButton(
             onPressed: _saving ? null : () => Navigator.of(context).pop(),
-            child: const Text('Huỷ'),
+            child: Text(tr.cancel),
           ),
-          title: Text(_isEditing ? 'Sửa khoản chi' : 'Khoản chi mới'),
+          title: Text(_isEditing ? tr.editExpense : tr.newExpense),
           actions: [
             if (_isEditing)
               IconButton(
-                tooltip: 'Xóa khoản chi',
+                tooltip: tr.deleteExpense,
                 onPressed: _saving ? null : _deleteExpense,
                 icon: const Icon(Icons.delete_outline),
               ),
@@ -420,7 +420,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                           color: Colors.white,
                         ),
                       )
-                    : const Text('Lưu'),
+                    : Text(tr.save),
               ),
             ),
           ],
@@ -438,8 +438,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                 children: [
                   if (_isEditing) ...[
                     Text(
-                      'Đã lưu $_existingPhotoCount ảnh. '
-                      'Ảnh mới sẽ được thêm khi bấm Lưu.',
+                      tr.savedPhotosNote(_existingPhotoCount),
                       style: AppText.caption,
                     ),
                     const SizedBox(height: AppSpacing.sm),
@@ -458,7 +457,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                   _AmountDisplay(amount: _amount),
                   const SizedBox(height: AppSpacing.lg),
                   Text(
-                    'Danh mục',
+                    tr.category,
                     style: AppText.captionStrong
                         .copyWith(color: AppColors.inkMuted48),
                   ),
@@ -511,7 +510,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       textCapitalization: TextCapitalization.sentences,
       style: AppText.body,
       decoration: InputDecoration(
-        hintText: 'Ghi chú (không bắt buộc)',
+        hintText: tr.noteOptional,
         hintStyle: AppText.body.copyWith(color: AppColors.inkMuted48),
         counterText: '',
         border: InputBorder.none,
@@ -554,7 +553,7 @@ class _PhotoStrip extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Ảnh ($totalCount/$maxPhotosPerExpense)',
+          tr.photosOf(totalCount, maxPhotosPerExpense),
           style: AppText.captionStrong.copyWith(color: AppColors.inkMuted48),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -577,7 +576,7 @@ class _PhotoStrip extends StatelessWidget {
                 Align(
                   alignment: Alignment.topLeft,
                   child: Pressable(
-                    semanticLabel: 'Thêm ảnh',
+                    semanticLabel: tr.addPhoto,
                     onTap: enabled ? onAdd : null,
                     child: SizedBox(
                       width: 92,
@@ -636,7 +635,7 @@ class _PhotoItem extends StatelessWidget {
                   top: 0,
                   right: 0,
                   child: Pressable(
-                    semanticLabel: 'Xoá ảnh',
+                    semanticLabel: tr.removePhoto,
                     onTap: enabled ? onRemove : null,
                     // Vung cham 44 dp (NFR-07) bao quanh nut tron 26 dp
                     child: SizedBox.square(
@@ -663,7 +662,7 @@ class _PhotoItem extends StatelessWidget {
           const SizedBox(height: 6),
           // Cong tac "la hoa don" cho tung anh
           Pressable(
-            semanticLabel: 'Đánh dấu là hoá đơn',
+            semanticLabel: tr.markReceipt,
             onTap: enabled ? onToggleReceipt : null,
             child: Container(
               padding: const EdgeInsets.symmetric(
@@ -687,7 +686,7 @@ class _PhotoItem extends StatelessWidget {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    'Hoá đơn',
+                    tr.receipt,
                     style: AppText.finePrint.copyWith(
                       fontWeight: FontWeight.w600,
                       color:
@@ -719,7 +718,7 @@ class _AmountDisplay extends StatelessWidget {
     return Column(
       children: [
         Text(
-          'Số tiền',
+          tr.amount,
           style: AppText.captionStrong.copyWith(color: AppColors.inkMuted48),
         ),
         const SizedBox(height: AppSpacing.xxs),
@@ -727,6 +726,7 @@ class _AmountDisplay extends StatelessWidget {
           fit: BoxFit.scaleDown,
           child: Row(
             mainAxisSize: MainAxisSize.min,
+            textDirection: amountRowDirection,
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
@@ -857,7 +857,7 @@ class _TimeRow extends StatelessWidget {
           children: [
             const Icon(Icons.schedule, color: AppColors.inkMuted48),
             const SizedBox(width: AppSpacing.sm),
-            const Text('Thời gian', style: AppText.body),
+            Text(tr.time, style: AppText.body),
             const Spacer(),
             Text(label, style: AppText.body.copyWith(color: AppColors.primary)),
             const Icon(Icons.chevron_right, color: AppColors.primary),

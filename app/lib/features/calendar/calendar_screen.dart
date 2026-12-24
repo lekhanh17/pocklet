@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../l10n/app_strings.dart';
 import '../expense_form/add_expense_screen.dart';
 import '../search/search_screen.dart';
 
@@ -47,10 +48,10 @@ class CalendarScreen extends ConsumerWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverAppBar.large(
-            title: const Text('Lịch'),
+            title: Text(tr.calendar),
             actions: [
               IconButton(
-                tooltip: 'Tìm kiếm',
+                tooltip: tr.search,
                 // mo man Tim kiem
                 onPressed: () {
                   Navigator.of(context).push(
@@ -86,9 +87,9 @@ class CalendarScreen extends ConsumerWidget {
                     child: SizedBox(
                       width: 240,
                       child: AppSegmentedControl<CalendarViewMode>(
-                        segments: const {
-                          CalendarViewMode.photo: 'Ảnh',
-                          CalendarViewMode.amount: 'Số tiền',
+                        segments: {
+                          CalendarViewMode.photo: tr.photo,
+                          CalendarViewMode.amount: tr.amount,
                         },
                         selected: mode,
                         onChanged: (value) => ref
@@ -118,7 +119,7 @@ class CalendarScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xl),
-                  const _DayDetail(),
+                  _DayDetail(key: _dayDetailKey),
                 ],
               ),
             ),
@@ -127,6 +128,26 @@ class CalendarScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Phan chi tiet ngay nam duoi luoi lich, man hinh cao thuong phai cuon moi thay.
+final _dayDetailKey = GlobalKey();
+
+/// Cham mot ngay: neu phan chi tiet (anh, khoan chi) dang khuat duoi man hinh
+/// thi cuon xuong cho thay; dang thay roi thi giu nguyen.
+void _revealDayDetail() {
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    final detail = _dayDetailKey.currentContext;
+    final box = detail?.findRenderObject() as RenderBox?;
+    if (detail == null || box == null || !box.attached) return;
+    final top = box.localToGlobal(Offset.zero).dy;
+    if (top < MediaQuery.sizeOf(detail).height * 0.6) return;
+    Scrollable.ensureVisible(
+      detail,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOutCubic,
+    );
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -152,12 +173,12 @@ class _CalendarHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final summary = data == null
         ? ' '
-        : '${formatVnd(data!.total)} · ${data!.daysWithPhoto} ngày có ảnh';
+        : tr.calendarSummary(formatVnd(data!.total), data!.daysWithPhoto);
 
     return Row(
       children: [
         IconButton(
-          tooltip: 'Tháng trước',
+          tooltip: tr.previousMonth,
           onPressed: onPrevious,
           icon: const Icon(Icons.chevron_left),
         ),
@@ -174,7 +195,7 @@ class _CalendarHeader extends StatelessWidget {
           ),
         ),
         IconButton(
-          tooltip: 'Tháng sau',
+          tooltip: tr.nextMonth,
           onPressed: onNext,
           icon: const Icon(Icons.chevron_right),
         ),
@@ -210,7 +231,7 @@ class _MonthGrid extends ConsumerWidget {
       children: [
         Row(
           children: [
-            for (final name in weekdayShortNames)
+            for (final name in tr.weekdayShortNames)
               Expanded(
                 child: Center(
                   child: Text(
@@ -247,7 +268,10 @@ class _MonthGrid extends ConsumerWidget {
               mode: mode,
               isToday: isSameDay(date, today),
               isFuture: date.isAfter(today),
-              onTap: () => ref.read(selectedDateProvider.notifier).select(date),
+              onTap: () {
+                ref.read(selectedDateProvider.notifier).select(date);
+                _revealDayDetail();
+              },
             );
           },
         ),
@@ -427,7 +451,7 @@ class _DayLabels extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _DayDetail extends ConsumerWidget {
-  const _DayDetail();
+  const _DayDetail({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -450,7 +474,7 @@ class _DayDetail extends ConsumerWidget {
         children: [
           header(null),
           const SizedBox(height: AppSpacing.sm),
-          const _EmptyDay(message: 'Ngày này chưa tới'),
+          _EmptyDay(message: tr.futureDay),
         ],
       );
     }
@@ -472,12 +496,11 @@ class _DayDetail extends ConsumerWidget {
             header(total),
             const SizedBox(height: 2),
             Text(
-              '${items.length} khoản chi',
+              tr.expenseCount(items.length),
               style: AppText.caption.copyWith(color: AppColors.inkMuted48),
             ),
             const SizedBox(height: AppSpacing.md),
-            if (items.isEmpty)
-              const _EmptyDay(message: 'Không có khoản chi nào'),
+            if (items.isEmpty) _EmptyDay(message: tr.noExpenses),
             if (withPhoto.isNotEmpty)
               GridView.builder(
                 shrinkWrap: true,
@@ -507,7 +530,7 @@ class _DayDetail extends ConsumerWidget {
             if (withoutPhoto.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.lg),
               Text(
-                'Không có ảnh',
+                tr.noPhoto,
                 style:
                     AppText.captionStrong.copyWith(color: AppColors.inkMuted48),
               ),
@@ -558,7 +581,7 @@ class _PhotoTile extends StatelessWidget {
       children: [
         Expanded(
           child: Pressable(
-            semanticLabel: 'Xem ảnh',
+            semanticLabel: tr.viewPhoto,
             onTap: onOpenPhoto,
             child: Stack(
               fit: StackFit.expand,
@@ -695,7 +718,7 @@ class _NoPhotoRow extends StatelessWidget {
                     );
                   },
                   icon: const Icon(Icons.add_a_photo_outlined, size: 16),
-                  label: const Text('Thêm ảnh'),
+                  label: Text(tr.addPhoto),
                 ),
               ],
             ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/errors.dart';
 import '../../data/auth_repository.dart';
+import '../../l10n/app_strings.dart';
 
 class ChangePasswordScreen extends ConsumerStatefulWidget {
   const ChangePasswordScreen({super.key});
@@ -81,7 +82,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Đổi mật khẩu')),
+        appBar: AppBar(title: Text(tr.changePassword)),
         body: ListView(
           padding: const EdgeInsets.all(20),
           children: [
@@ -91,39 +92,39 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _passwordField(
-                    label: 'Mật khẩu hiện tại',
+                    label: tr.currentPassword,
                     controller: _currentController,
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return 'Nhập mật khẩu hiện tại';
+                        return tr.enterCurrentPassword;
                       }
                       return null;
                     },
                   ),
                   const SizedBox(height: 16),
                   _passwordField(
-                    label: 'Mật khẩu mới',
+                    label: tr.newPassword,
                     controller: _newController,
                     validator: (value) {
                       if (value == null || value.length < 8) {
-                        return 'Mật khẩu mới phải có ít nhất 8 ký tự';
+                        return tr.newPasswordTooShort;
                       }
                       if (value == _currentController.text) {
-                        return 'Mật khẩu mới phải khác mật khẩu hiện tại';
+                        return tr.newPasswordSame;
                       }
                       return null;
                     },
                   ),
                   const SizedBox(height: 16),
                   _passwordField(
-                    label: 'Nhập lại mật khẩu mới',
+                    label: tr.repeatNewPassword,
                     controller: _confirmController,
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return 'Nhập lại mật khẩu mới';
+                        return tr.repeatNewPassword;
                       }
                       if (value != _newController.text) {
-                        return 'Mật khẩu nhập lại không khớp';
+                        return tr.passwordMismatch;
                       }
                       return null;
                     },
@@ -131,7 +132,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                   const SizedBox(height: 8),
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Hiện mật khẩu'),
+                    title: Text(tr.showPassword),
                     value: _showPasswords,
                     onChanged: _saving
                         ? null
@@ -144,7 +145,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                   FilledButton(
                     onPressed: _saving ? null : _save,
                     child: Text(
-                      _saving ? 'Đang lưu…' : 'Đổi mật khẩu',
+                      _saving ? tr.saving : tr.changePassword,
                     ),
                   ),
                 ],

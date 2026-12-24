@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/painting.dart';
 
 import '../core/date_utils.dart';
+import '../l10n/app_strings.dart';
 import '../models/budget.dart';
 import '../models/calendar.dart';
 import '../models/category.dart';
@@ -87,7 +88,7 @@ class MockExpenseRepository implements ExpenseRepository {
     final cleaned = name.trim();
 
     if (cleaned.isEmpty || cleaned.length > 50) {
-      throw ArgumentError('Tên danh mục phải có từ 1 đến 50 ký tự');
+      throw ArgumentError(tr.categoryNameLength);
     }
 
     final duplicated = [
@@ -100,7 +101,7 @@ class MockExpenseRepository implements ExpenseRepository {
     );
 
     if (duplicated) {
-      throw ArgumentError('Tên danh mục đã tồn tại');
+      throw ArgumentError(tr.categoryNameExists);
     }
 
     return cleaned;
@@ -128,7 +129,7 @@ class MockExpenseRepository implements ExpenseRepository {
     await Future<void>.delayed(_latency);
 
     if (defaultCategories.any((category) => category.id == id)) {
-      throw StateError('Không được sửa danh mục mặc định');
+      throw StateError(tr.cannotEditDefaultCategory);
     }
 
     final index = _customCategories.indexWhere(
@@ -136,7 +137,7 @@ class MockExpenseRepository implements ExpenseRepository {
     );
 
     if (index < 0) {
-      throw StateError('Không tìm thấy danh mục');
+      throw StateError(tr.categoryNotFound);
     }
 
     final cleaned = _validateCategoryName(name, exceptId: id);
@@ -156,7 +157,7 @@ class MockExpenseRepository implements ExpenseRepository {
     await Future<void>.delayed(_latency);
 
     if (defaultCategories.any((category) => category.id == id)) {
-      throw StateError('Không được xóa danh mục mặc định');
+      throw StateError(tr.cannotDeleteDefaultCategory);
     }
 
     final index = _customCategories.indexWhere(
@@ -164,7 +165,7 @@ class MockExpenseRepository implements ExpenseRepository {
     );
 
     if (index < 0) {
-      throw StateError('Không tìm thấy danh mục');
+      throw StateError(tr.categoryNotFound);
     }
 
     // Chuyển khoản chi sang danh mục Khác, ID = 8.
@@ -243,7 +244,7 @@ class MockExpenseRepository implements ExpenseRepository {
   @override
   Future<void> setMonthlyBudget(DateTime month, int limit) async {
     await Future<void>.delayed(_latency);
-    if (limit <= 0) throw ArgumentError('Mục tiêu phải lớn hơn 0');
+    if (limit <= 0) throw ArgumentError(tr.goalPositive);
     _totalLimitOverrides['${month.year}-${month.month}'] = limit;
     // BR-04: doi han muc thi duoc canh bao lai tu dau
     _warned
@@ -255,15 +256,15 @@ class MockExpenseRepository implements ExpenseRepository {
     await Future<void>.delayed(_latency);
     // Server la noi kiem tra cuoi cung (muc 8): BR-01, BR-02
     if (draft.amount < 1 || draft.amount > maxExpenseAmount) {
-      throw ArgumentError('Số tiền phải từ 1 đến 1.000.000.000 ₫');
+      throw ArgumentError(tr.amountRange);
     }
     if (draft.spentAt.isAfter(_clock().add(const Duration(minutes: 1)))) {
-      throw ArgumentError('Không chọn được thời điểm sau hiện tại');
+      throw ArgumentError(tr.futureTime);
     }
     final categories = await getCategories();
 
     if (!categories.any((c) => c.id == draft.categoryId)) {
-      throw ArgumentError('Danh mục không tồn tại');
+      throw ArgumentError(tr.categoryMissing);
     }
 
     final expense = Expense(
@@ -307,12 +308,12 @@ class MockExpenseRepository implements ExpenseRepository {
     await Future<void>.delayed(_latency);
 
     if (limit < 1 || limit > maxExpenseAmount) {
-      throw ArgumentError('Hạn mức phải từ 1 đến 1.000.000.000 ₫');
+      throw ArgumentError(tr.limitRange);
     }
 
     final categories = await getCategories();
     if (!categories.any((category) => category.id == categoryId)) {
-      throw ArgumentError('Danh mục không tồn tại');
+      throw ArgumentError(tr.categoryMissing);
     }
 
     final key = '${month.year}-${month.month}';
@@ -338,17 +339,17 @@ class MockExpenseRepository implements ExpenseRepository {
 
     // Kiểm tra dữ liệu trước khi thay đổi danh sách.
     if (draft.amount < 1 || draft.amount > maxExpenseAmount) {
-      throw ArgumentError('Số tiền phải từ 1 đến 1.000.000.000 ₫');
+      throw ArgumentError(tr.amountRange);
     }
 
     if (draft.spentAt.isAfter(_clock().add(const Duration(minutes: 1)))) {
-      throw ArgumentError('Không chọn được thời điểm sau hiện tại');
+      throw ArgumentError(tr.futureTime);
     }
 
     final categories = await getCategories();
 
     if (!categories.any((c) => c.id == draft.categoryId)) {
-      throw ArgumentError('Danh mục không tồn tại');
+      throw ArgumentError(tr.categoryMissing);
     }
 
     // Tìm khoản chi và danh sách tháng đang chứa nó.
@@ -365,7 +366,7 @@ class MockExpenseRepository implements ExpenseRepository {
     }
 
     if (source == null || original == null) {
-      throw StateError('Không tìm thấy khoản chi');
+      throw StateError(tr.expenseNotFound);
     }
 
     // Chuẩn bị tháng đích trước khi chuyển khoản chi.
@@ -436,7 +437,7 @@ class MockExpenseRepository implements ExpenseRepository {
       return;
     }
 
-    throw StateError('Không tìm thấy khoản chi');
+    throw StateError(tr.expenseNotFound);
   }
 
   @override
@@ -452,14 +453,14 @@ class MockExpenseRepository implements ExpenseRepository {
       final expense = list[index];
       if (expense.photos.length >= maxPhotosPerExpense) {
         throw StateError(
-            'Khoản chi đã đủ $maxPhotosPerExpense ảnh'); // API tra 409
+            tr.photosFull(maxPhotosPerExpense)); // API tra 409
       }
       final photo = ExpensePhoto(id: _nextPhotoId++, isReceipt: isReceipt);
       _photoPaths[photo.id] = filePath;
       list[index] = expense.copyWith(photos: [...expense.photos, photo]);
       return photo;
     }
-    throw StateError('Không tìm thấy khoản chi $expenseId'); // API tra 404
+    throw StateError(tr.expenseNotFound); // API tra 404
   }
 
   @override
@@ -486,7 +487,7 @@ class MockExpenseRepository implements ExpenseRepository {
       return;
     }
 
-    throw StateError('Không tìm thấy ảnh');
+    throw StateError(tr.photoNotFound);
   }
 
   @override
@@ -593,7 +594,7 @@ class MockExpenseRepository implements ExpenseRepository {
     await Future<void>.delayed(_latency);
     validateIncomeDraft(draft, _clock());
     final index = _incomes.indexWhere((i) => i.id == id);
-    if (index < 0) throw StateError('Không tìm thấy khoản thu'); // API tra 404
+    if (index < 0) throw StateError(tr.incomeNotFound); // API tra 404
     final income = Income(
       id: id,
       amount: draft.amount,
@@ -610,7 +611,7 @@ class MockExpenseRepository implements ExpenseRepository {
     await Future<void>.delayed(_latency);
     final before = _incomes.length;
     _incomes.removeWhere((i) => i.id == id);
-    if (_incomes.length == before) throw StateError('Không tìm thấy khoản thu');
+    if (_incomes.length == before) throw StateError(tr.incomeNotFound);
   }
 
   static String? _cleanNote(String? note) {

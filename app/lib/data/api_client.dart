@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/errors.dart';
+import '../l10n/app_strings.dart';
 
 /// Dia chi API. Mac dinh la may ao Android goi API tren laptop.
 /// Dien thoai that (cung Wi-Fi voi laptop):
@@ -190,14 +191,14 @@ class ApiClient {
     try {
       res = await run();
     } on TimeoutException {
-      throw const ApiException(
-          'Máy chủ không phản hồi. Kiểm tra API đang chạy rồi thử lại.');
+      throw ApiException(
+          tr.serverTimeout);
     } on SocketException {
       throw ApiException(
-          'Không kết nối được máy chủ ($baseUrl). Kiểm tra API đang chạy và cùng mạng.');
+          tr.serverUnreachable(baseUrl));
     } on http.ClientException {
       throw ApiException(
-          'Không kết nối được máy chủ ($baseUrl). Kiểm tra API đang chạy và cùng mạng.');
+          tr.serverUnreachable(baseUrl));
     }
 
     final text = utf8.decode(res.bodyBytes);
@@ -208,8 +209,8 @@ class ApiClient {
     if (res.statusCode == 401 && hadToken) {
       await clearSession();
       onUnauthorized?.call();
-      throw const ApiException(
-          'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.',
+      throw ApiException(
+          tr.sessionExpired,
           statusCode: 401);
     }
     throw ApiException(_problemMessage(text, res.statusCode),
@@ -235,10 +236,10 @@ class ApiClient {
       // Body khong phai JSON: dung cau chung ben duoi.
     }
     return switch (status) {
-      403 => 'Bạn không có quyền thực hiện thao tác này.',
-      404 => 'Không tìm thấy dữ liệu.',
-      >= 500 => 'Máy chủ gặp lỗi ($status). Thử lại sau.',
-      _ => 'Yêu cầu không hợp lệ ($status).',
+      403 => tr.forbidden,
+      404 => tr.notFound,
+      >= 500 => tr.serverError(status),
+      _ => tr.badRequest(status),
     };
   }
 }
