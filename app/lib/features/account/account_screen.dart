@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../l10n/app_strings.dart';
 import '../categories/categories_screen.dart';
 import 'change_password_screen.dart';
 import '../../core/errors.dart';
 import '../../data/auth_repository.dart';
 
 import '../../providers/app_providers.dart';
+import '../../widgets/language_picker.dart';
 
 class AccountScreen extends ConsumerStatefulWidget {
   const AccountScreen({super.key});
@@ -75,7 +77,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     FocusScope.of(context).unfocus();
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Đã cập nhật tên hiển thị')),
+      SnackBar(content: Text(tr.nameUpdated)),
     );
   }
 
@@ -89,7 +91,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     if (!mounted || changed != true) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Đã đổi mật khẩu')),
+      SnackBar(content: Text(tr.passwordChanged)),
     );
   }
 
@@ -97,16 +99,16 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Đăng xuất?'),
-        content: const Text('Bạn muốn quay về màn đăng nhập?'),
+        title: Text(tr.logoutTitle),
+        content: Text(tr.logoutMessage),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Hủy'),
+            child: Text(tr.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Đăng xuất'),
+            child: Text(tr.logout),
           ),
         ],
       ),
@@ -134,10 +136,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Tài khoản'),
+        title: Text(tr.account),
         actions: [
           IconButton(
-            tooltip: 'Quản lý danh mục',
+            tooltip: tr.manageCategories,
             icon: const Icon(Icons.category_outlined),
             onPressed: () {
               Navigator.of(context).push(
@@ -170,13 +172,18 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           const SizedBox(height: 24),
           ListTile(
             leading: const Icon(Icons.lock_outline),
-            title: const Text('Đổi mật khẩu'),
+            title: Text(tr.changePassword),
             trailing: const Icon(Icons.chevron_right),
             onTap: _openChangePassword,
           ),
           ListTile(
+            leading: const Icon(Icons.language),
+            title: Text(tr.language),
+            trailing: const LanguagePicker(),
+          ),
+          ListTile(
             leading: const Icon(Icons.logout),
-            title: const Text('Đăng xuất'),
+            title: Text(tr.logout),
             onTap: _logout,
           ),
           const SizedBox(height: 12),
@@ -190,13 +197,13 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          'Thông tin cá nhân',
+                          tr.personalInfo,
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                       ),
                       if (!_editing)
                         IconButton(
-                          tooltip: 'Sửa tên',
+                          tooltip: tr.editName,
                           onPressed: _startEditing,
                           icon: const Icon(Icons.edit_outlined),
                         ),
@@ -214,18 +221,18 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                             maxLength: 50,
                             textCapitalization: TextCapitalization.words,
                             textInputAction: TextInputAction.done,
-                            decoration: const InputDecoration(
-                              labelText: 'Tên hiển thị',
+                            decoration: InputDecoration(
+                              labelText: tr.displayName,
                               border: OutlineInputBorder(),
                             ),
                             validator: (value) {
                               final text = value?.trim() ?? '';
 
                               if (text.isEmpty) {
-                                return 'Vui lòng nhập tên';
+                                return tr.enterName;
                               }
                               if (text.length > 50) {
-                                return 'Tên tối đa 50 ký tự';
+                                return tr.nameMax50;
                               }
 
                               return null;
@@ -238,12 +245,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                             children: [
                               TextButton(
                                 onPressed: _cancelEditing,
-                                child: const Text('Hủy'),
+                                child: Text(tr.cancel),
                               ),
                               const SizedBox(width: 8),
                               FilledButton(
                                 onPressed: _savingName ? null : _saveName,
-                                child: const Text('Lưu'),
+                                child: Text(tr.save),
                               ),
                             ],
                           ),
@@ -254,7 +261,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.person_outline),
-                      title: const Text('Tên hiển thị'),
+                      title: Text(tr.displayName),
                       subtitle: Text(name),
                     ),
                   const Divider(),

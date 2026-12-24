@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 
+import '../l10n/app_strings.dart';
+
 // BR-05: nen ve canh dai toi da 1280 px, JPEG chat luong 80, toi da 2 MB.
 const maxPhotoSide = 1280;
 const photoQuality = 80;
@@ -33,8 +35,7 @@ Future<File> compressPhoto(String sourcePath) async {
   final bytes = await File(sourcePath).readAsBytes();
   final output = await compute(_compressBytes, bytes);
   if (output == null) {
-    throw const PhotoUnreadableException(
-        'Ảnh không đọc được hoặc định dạng không hỗ trợ');
+    throw PhotoUnreadableException(tr.photoUnreadable);
   }
   final target = File('$sourcePath.pocklet.jpg');
   return target.writeAsBytes(output, flush: true);

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/errors.dart';
 import '../../core/format.dart';
+import '../../l10n/app_strings.dart';
 import '../../models/category.dart';
 import '../../models/expense.dart';
 import '../../providers/app_providers.dart';
@@ -106,7 +107,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Tìm kiếm tháng ${widget.month.month}/${widget.month.year}',
+          tr.searchMonth(widget.month),
         ),
       ),
       body: Column(
@@ -117,12 +118,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               controller: _controller,
               onChanged: (value) => setState(() => _query = value),
               decoration: InputDecoration(
-                hintText: 'Ghi chú hoặc tên danh mục',
+                hintText: tr.searchHint,
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _query.isEmpty
                     ? null
                     : IconButton(
-                        tooltip: 'Xóa từ khóa',
+                        tooltip: tr.clearKeyword,
                         icon: const Icon(Icons.close),
                         onPressed: () {
                           _controller.clear();
@@ -144,7 +145,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                             Text(_error!),
                             TextButton(
                               onPressed: _load,
-                              child: const Text('Thử lại'),
+                              child: Text(tr.retry),
                             ),
                           ],
                         ),
@@ -157,14 +158,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                               vertical: 8,
                             ),
                             child: Text(
-                              '${results.length} khoản chi'
-                              ' • Tổng ${formatVnd(total)}',
+                              tr.searchSummary(
+                                  results.length, formatVnd(total)),
                             ),
                           ),
                           Expanded(
                             child: results.isEmpty
-                                ? const Center(
-                                    child: Text('Không có khoản chi phù hợp'),
+                                ? Center(
+                                    child: Text(tr.noMatches),
                                   )
                                 : ListView.separated(
                                     itemCount: results.length,
@@ -183,11 +184,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                         ),
                                         title: Text(
                                           note == null || note.isEmpty
-                                              ? category?.name ?? 'Khoản chi'
+                                              ? category?.name ?? tr.expense
                                               : note,
                                         ),
                                         subtitle: Text(
-                                          '${category?.name ?? 'Khác'}'
+                                          '${category?.name ?? tr.other}'
                                           ' • ${expense.spentAt.day}/'
                                           '${expense.spentAt.month}/'
                                           '${expense.spentAt.year}',

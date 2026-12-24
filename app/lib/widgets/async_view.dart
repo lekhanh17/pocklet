@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/errors.dart';
 import '../core/theme.dart';
+import '../l10n/app_strings.dart';
 
 /// Hien thi AsyncValue: dang tai, loi (kem nut Thu lai) hoac du lieu.
 class AsyncView<T> extends StatelessWidget {
@@ -40,7 +41,7 @@ class AsyncView<T> extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Không tải được dữ liệu', style: AppText.bodyStrong),
+            Text(tr.loadFailed, style: AppText.bodyStrong),
             const SizedBox(height: AppSpacing.xxs),
             Text(
               // Ban debug hien loi goc de sua; ban release hien loi de hieu cho nguoi dung.
@@ -51,7 +52,7 @@ class AsyncView<T> extends StatelessWidget {
             ),
             if (onRetry != null) ...[
               const SizedBox(height: AppSpacing.xs),
-              FilledButton(onPressed: onRetry, child: const Text('Thử lại')),
+              FilledButton(onPressed: onRetry, child: Text(tr.retry)),
             ],
           ],
         ),

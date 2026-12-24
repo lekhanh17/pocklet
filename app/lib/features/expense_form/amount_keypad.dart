@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/theme.dart';
+import '../../l10n/app_strings.dart';
 import '../../models/expense.dart';
 import '../../widgets/pressable.dart';
 
@@ -82,7 +83,7 @@ class _Key extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDelete = value == keypadDelete;
     return Pressable(
-      semanticLabel: isDelete ? 'Xoá' : value,
+      semanticLabel: isDelete ? tr.delete : value,
       onTap: () {
         HapticFeedback.selectionClick();
         onTap();

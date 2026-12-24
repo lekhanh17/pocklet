@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
+import '../../l10n/app_strings.dart';
 import '../../models/budget.dart';
 import '../../models/category.dart';
 import '../../models/expense.dart';
@@ -22,15 +23,16 @@ Future<void> startCaptureFlow(BuildContext context, WidgetRef ref) async {
   final categories = ref.read(categoryMapProvider).valueOrNull ??
       const <int, ExpenseCategory>{};
   String nameOf(int? id) => id == null
-      ? 'Ngân sách tháng'
+      ? tr.monthlyBudget
       : (categories[id] ?? ExpenseCategory.unknown).name;
 
   final lines = [
-    'Đã lưu ${formatVnd(result.expense.amount)} · ${nameOf(result.expense.categoryId)}',
+    tr.expenseSaved(
+        formatVnd(result.expense.amount), nameOf(result.expense.categoryId)),
     for (final alert in result.budgetAlerts)
       alert.level == BudgetLevel.over
-          ? '${nameOf(alert.categoryId)} đã vượt (${alert.percent}%)'
-          : '${nameOf(alert.categoryId)} sắp hết (${alert.percent}%)',
+          ? tr.alertOver(nameOf(alert.categoryId), alert.percent)
+          : tr.alertNear(nameOf(alert.categoryId), alert.percent),
   ];
 
   ScaffoldMessenger.of(context)

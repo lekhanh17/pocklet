@@ -9,11 +9,13 @@ import 'data/api_client.dart';
 import 'data/api_expense_repository.dart';
 import 'data/auth_repository.dart';
 import 'providers/app_providers.dart';
+import 'providers/language_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // NFR-06: chi man hinh doc
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  await loadSavedLanguage();
 
   // flutter run --dart-define=USE_MOCK=true: chay du lieu mau, khong can API.
   if (useMockData) {

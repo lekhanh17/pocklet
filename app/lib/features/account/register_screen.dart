@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/errors.dart';
 import '../../data/auth_repository.dart';
+import '../../l10n/app_strings.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -88,7 +89,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     return PopScope(
       canPop: !_loading,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Đăng ký')),
+        appBar: AppBar(title: Text(tr.register)),
         body: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
@@ -100,13 +101,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _field(
-                      label: 'Tên hiển thị',
+                      label: tr.displayName,
                       controller: _nameController,
                       validator: (value) {
                         final name = value?.trim() ?? '';
 
                         if (name.isEmpty || name.length > 50) {
-                          return 'Tên phải có từ 1 đến 50 ký tự';
+                          return tr.nameLength;
                         }
 
                         return null;
@@ -122,7 +123,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
                         if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
                             .hasMatch(email)) {
-                          return 'Nhập email hợp lệ';
+                          return tr.enterValidEmail;
                         }
 
                         return null;
@@ -130,12 +131,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                     const SizedBox(height: 16),
                     _field(
-                      label: 'Mật khẩu',
+                      label: tr.password,
                       controller: _passwordController,
                       password: true,
                       validator: (value) {
                         if (value == null || value.length < 8) {
-                          return 'Mật khẩu phải có ít nhất 8 ký tự';
+                          return tr.passwordTooShort;
                         }
 
                         return null;
@@ -143,15 +144,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                     const SizedBox(height: 16),
                     _field(
-                      label: 'Nhập lại mật khẩu',
+                      label: tr.repeatPassword,
                       controller: _confirmController,
                       password: true,
                       validator: (value) {
                         if (value == null || value.isEmpty) {
-                          return 'Nhập lại mật khẩu';
+                          return tr.repeatPassword;
                         }
                         if (value != _passwordController.text) {
-                          return 'Mật khẩu nhập lại không khớp';
+                          return tr.passwordMismatch;
                         }
 
                         return null;
@@ -159,7 +160,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                     CheckboxListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Hiện mật khẩu'),
+                      title: Text(tr.showPassword),
                       value: _showPasswords,
                       onChanged: _loading
                           ? null
@@ -172,7 +173,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     FilledButton(
                       onPressed: _loading ? null : _register,
                       child: Text(
-                        _loading ? 'Đang đăng ký…' : 'Đăng ký',
+                        _loading ? tr.registering : tr.register,
                       ),
                     ),
                   ],

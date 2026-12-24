@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
+import '../../l10n/app_strings.dart';
 
 /// Man tam cho cac tab chua lam trong dot nay.
 class ComingSoonScreen extends StatelessWidget {
@@ -35,7 +36,7 @@ class ComingSoonScreen extends StatelessWidget {
                 Icon(icon, size: 48, color: AppColors.inkMuted48),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  'Màn này sẽ làm ở đợt sau ($requirements).',
+                  tr.screenComingSoon(requirements),
                   textAlign: TextAlign.center,
                   style: AppText.body.copyWith(color: AppColors.inkMuted48),
                 ),

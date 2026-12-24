@@ -1,7 +1,20 @@
+import '../l10n/app_strings.dart';
 import 'expense.dart';
 
 /// Nguon thu goi y tren form (nguoi dung chon mot o).
+/// Day cung la gia tri luu trong database nen luon la tieng Viet;
+/// khi hien len man hinh thi dung [incomeSourceLabel].
 const incomeSources = ['Lương', 'Thưởng', 'Làm thêm', 'Được cho', 'Khác'];
+
+/// Ten nguon thu theo ngon ngu dang chon.
+String incomeSourceLabel(String source) => switch (source) {
+      'Lương' => tr.sourceSalary,
+      'Thưởng' => tr.sourceBonus,
+      'Làm thêm' => tr.sourcePartTime,
+      'Được cho' => tr.sourceGift,
+      'Khác' => tr.other,
+      _ => source,
+    };
 
 /// Khoan thu (bang Incomes). Tach rieng khoi khoan chi: khong tinh vao
 /// ngan sach, lich chi va nhip cua pet.
@@ -62,16 +75,16 @@ class IncomeDraft {
 /// Kiem tra truoc khi gui (dung chung cho ban API va ban mau).
 void validateIncomeDraft(IncomeDraft draft, DateTime now) {
   if (draft.amount < 1 || draft.amount > maxExpenseAmount) {
-    throw ArgumentError('Số tiền phải từ 1 đến 1.000.000.000 ₫');
+    throw ArgumentError(tr.amountRange);
   }
   if (draft.source.trim().isEmpty) {
-    throw ArgumentError('Chọn nguồn thu');
+    throw ArgumentError(tr.chooseSource);
   }
   if (draft.receivedAt.isAfter(now.add(const Duration(minutes: 1)))) {
-    throw ArgumentError('Không chọn được thời điểm sau hiện tại');
+    throw ArgumentError(tr.futureTime);
   }
   final note = draft.note;
   if (note != null && note.length > 200) {
-    throw ArgumentError('Ghi chú tối đa 200 ký tự');
+    throw ArgumentError(tr.noteMax200);
   }
 }

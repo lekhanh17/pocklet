@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../l10n/app_strings.dart';
 import '../stats/stats_screen.dart';
 import '../budgets/budgets_screen.dart';
 
@@ -83,30 +84,30 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             }
             ref.read(tabIndexProvider.notifier).select(i);
           },
-          destinations: const [
+          destinations: [
             NavigationDestination(
               icon: Icon(Icons.today_outlined),
               selectedIcon: Icon(Icons.today),
-              label: 'Hôm nay',
+              label: tr.today,
             ),
             NavigationDestination(
               icon: Icon(Icons.calendar_month_outlined),
               selectedIcon: Icon(Icons.calendar_month),
-              label: 'Lịch',
+              label: tr.calendar,
             ),
             NavigationDestination(
               icon: _CaptureIcon(),
-              label: 'Chụp',
+              label: tr.capture,
             ),
             NavigationDestination(
               icon: Icon(Icons.pie_chart_outline),
               selectedIcon: Icon(Icons.pie_chart),
-              label: 'Thống kê',
+              label: tr.stats,
             ),
             NavigationDestination(
               icon: Icon(Icons.account_balance_wallet_outlined),
               selectedIcon: Icon(Icons.account_balance_wallet),
-              label: 'Ngân sách',
+              label: tr.budget,
             ),
           ],
         ),

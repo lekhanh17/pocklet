@@ -1,17 +1,37 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_strings.dart';
+
 /// Danh muc chi tieu (bang Categories, muc 6.3).
 class ExpenseCategory {
   const ExpenseCategory({
     required this.id,
-    required this.name,
+    required String name,
     required this.iconName,
     required this.colorHex,
     this.isDefault = true,
-  });
+  }) : _name = name;
 
   final int id;
-  final String name;
+
+  /// Ten luu trong database (danh muc mac dinh la tieng Viet).
+  final String _name;
+
+  /// Ten hien thi: danh muc mac dinh doi theo ngon ngu,
+  /// danh muc nguoi dung tu dat thi giu nguyen.
+  String get name => isDefault ? _defaultName : _name;
+
+  String get _defaultName => switch (_name) {
+        'Ăn uống' => tr.catFood,
+        'Di chuyển' => tr.catTransport,
+        'Mua sắm' => tr.catShopping,
+        'Hoá đơn' => tr.catBills,
+        'Giải trí' => tr.catFun,
+        'Sức khoẻ' => tr.catHealth,
+        'Học tập' => tr.catStudy,
+        'Khác' => tr.other,
+        _ => _name,
+      };
 
   /// Ten bieu tuong Material, vi du "restaurant".
   final String iconName;

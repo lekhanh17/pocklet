@@ -1,3 +1,4 @@
+import '../l10n/app_strings.dart';
 import 'api_client.dart';
 import 'auth_repository.dart';
 
@@ -46,7 +47,7 @@ class ApiAuthRepository implements AuthRepository {
   Future<void> updateDisplayName(String name) async {
     final cleaned = name.trim();
     if (cleaned.isEmpty || cleaned.length > 50) {
-      throw ArgumentError('Tên phải có từ 1 đến 50 ký tự');
+      throw ArgumentError(tr.nameLength);
     }
     final user =
         await _api.put('/api/me', {'displayName': cleaned}) as Map<String, dynamic>;
@@ -61,10 +62,10 @@ class ApiAuthRepository implements AuthRepository {
   @override
   Future<void> changePassword(String currentPassword, String newPassword) async {
     if (newPassword.length < 8) {
-      throw ArgumentError('Mật khẩu mới phải có ít nhất 8 ký tự');
+      throw ArgumentError(tr.newPasswordTooShort);
     }
     if (newPassword == currentPassword) {
-      throw ArgumentError('Mật khẩu mới phải khác mật khẩu hiện tại');
+      throw ArgumentError(tr.newPasswordSame);
     }
     await _api.put('/api/me/password', {
       'currentPassword': currentPassword,

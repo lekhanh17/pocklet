@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/theme.dart';
+import '../../l10n/app_strings.dart';
 import '../../models/pet.dart';
 import '../../widgets/pet_view.dart';
 import '../../widgets/pressable.dart';
@@ -26,11 +27,11 @@ class _PetPickerViewState extends State<PetPickerView> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text('Chọn bạn đồng hành',
+        Text(tr.choosePet,
             style: AppText.displayMd, textAlign: TextAlign.center),
         const SizedBox(height: AppSpacing.xs),
         Text(
-          'Bạn ấy béo tròn khi bạn chi đúng nhịp, và gầy dần nếu tiêu quá tay.',
+          tr.choosePetHint,
           textAlign: TextAlign.center,
           style: AppText.body.copyWith(color: AppColors.inkMuted48),
         ),
@@ -71,7 +72,7 @@ class _PetPickerViewState extends State<PetPickerView> {
           width: double.infinity,
           child: FilledButton(
             onPressed: () => widget.onChosen(_selected),
-            child: Text('Nuôi ${_selected.label}'),
+            child: Text(tr.raisePet(_selected.label)),
           ),
         ),
       ],

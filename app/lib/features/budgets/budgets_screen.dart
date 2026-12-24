@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/errors.dart';
 import '../../core/format.dart';
+import '../../l10n/app_strings.dart';
 import '../../models/budget.dart';
 import '../../providers/app_providers.dart';
 import '../today/budget_goal_sheet.dart';
@@ -35,7 +36,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     final result = await showDialog<int>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('Điều chỉnh hạn mức $name'),
+        title: Text(tr.adjustLimitOf(name)),
         content: Form(
           key: formKey,
           child: TextFormField(
@@ -44,16 +45,17 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
             inputFormatters: [
               FilteringTextInputFormatter.digitsOnly,
             ],
-            decoration: const InputDecoration(
-              labelText: 'Hạn mức mới',
-              suffixText: '₫',
+            decoration: InputDecoration(
+              labelText: tr.newLimit,
+              prefixText: tr.currencySymbolFirst ? '₫ ' : null,
+              suffixText: tr.currencySymbolFirst ? null : '₫',
               border: OutlineInputBorder(),
             ),
             validator: (value) {
               final amount = int.tryParse(value ?? '');
 
               if (amount == null || amount < 1 || amount > 1000000000) {
-                return 'Nhập từ 1 đến 1.000.000.000 ₫';
+                return tr.enterAmountRange;
               }
 
               return null;
@@ -66,7 +68,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Hủy'),
+            child: Text(tr.cancel),
           ),
           FilledButton(
             onPressed: () {
@@ -75,7 +77,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                 Navigator.pop(dialogContext, enteredLimit);
               }
             },
-            child: const Text('Lưu'),
+            child: Text(tr.save),
           ),
         ],
       ),
@@ -97,14 +99,14 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
       refreshExpenseData(ref);
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Đã cập nhật hạn mức')),
+        SnackBar(content: Text(tr.limitUpdated)),
       );
     } catch (e) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Không lưu được. ${friendlyError(e)}'),
+          content: Text(tr.saveFailed(friendlyError(e))),
         ),
       );
     } finally {
@@ -129,23 +131,23 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     final currentMonth = DateTime(today.year, today.month);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Ngân sách')),
+      appBar: AppBar(title: Text(tr.budget)),
       body: Column(
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               IconButton(
-                tooltip: 'Tháng trước',
+                tooltip: tr.previousMonth,
                 onPressed: () => _changeMonth(-1),
                 icon: const Icon(Icons.chevron_left),
               ),
               Text(
-                'Tháng ${_month.month}/${_month.year}',
+                tr.monthYear(_month),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               IconButton(
-                tooltip: 'Tháng sau',
+                tooltip: tr.nextMonth,
                 onPressed: _month.isBefore(currentMonth)
                     ? () => _changeMonth(1)
                     : null,
@@ -178,7 +180,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              'Ngân sách tổng',
+                              tr.totalBudget,
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                           ),
@@ -189,31 +191,31 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                               current: overview.total?.limit,
                             ),
                             icon: const Icon(Icons.edit_outlined),
-                            label: const Text('Đặt hạn mức'),
+                            label: Text(tr.setLimit),
                           ),
                         ],
                       ),
                       if (overview.total != null)
-                        _budgetCard('Toàn bộ chi tiêu', overview.total!)
+                        _budgetCard(tr.allSpending, overview.total!)
                       else
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.all(16),
-                          child: Text('Tháng này chưa đặt ngân sách tổng.'),
+                          child: Text(tr.noTotalBudget),
                         ),
                       const SizedBox(height: 24),
                       Text(
-                        'Ngân sách theo danh mục',
+                        tr.budgetByCategory,
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 8),
                       if (overview.categories.isEmpty)
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.all(16),
-                          child: Text('Chưa đặt ngân sách danh mục.'),
+                          child: Text(tr.noCategoryBudget),
                         ),
                       for (final line in overview.categories)
                         _budgetCard(
-                          names[line.categoryId] ?? 'Khác',
+                          names[line.categoryId] ?? tr.other,
                           line,
                         ),
                     ],
@@ -232,10 +234,10 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('Không tải được dữ liệu. ${friendlyError(error)}'),
+          Text(tr.loadFailedWith(friendlyError(error))),
           TextButton(
             onPressed: retry,
-            child: const Text('Thử lại'),
+            child: Text(tr.retry),
           ),
         ],
       ),
@@ -249,15 +251,15 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     switch (line.level) {
       case BudgetLevel.normal:
         color = Colors.green;
-        status = 'Trong hạn mức';
+        status = tr.withinLimit;
         break;
       case BudgetLevel.warning:
         color = Colors.orange;
-        status = 'Sắp hết ngân sách';
+        status = tr.nearLimit;
         break;
       case BudgetLevel.over:
         color = Colors.red;
-        status = 'Vượt ngân sách';
+        status = tr.overLimit;
         break;
     }
 
@@ -272,8 +274,8 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
               style: Theme.of(context).textTheme.titleSmall,
             ),
             const SizedBox(height: 8),
-            Text('Hạn mức: ${formatVnd(line.limit)}'),
-            Text('Đã chi: ${formatVnd(line.spent)}'),
+            Text(tr.limitLine(formatVnd(line.limit))),
+            Text(tr.spentLine(formatVnd(line.spent))),
             const SizedBox(height: 12),
             LinearProgressIndicator(
               value: line.ratio.clamp(0.0, 1.0).toDouble(),
@@ -288,8 +290,8 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
             const SizedBox(height: 4),
             Text(
               line.remaining >= 0
-                  ? 'Còn lại: ${formatVnd(line.remaining)}'
-                  : 'Vượt: ${formatVnd(-line.remaining)}',
+                  ? tr.remainingLine(formatVnd(line.remaining))
+                  : tr.overLine(formatVnd(-line.remaining)),
             ),
             if (line.categoryId != null)
               Align(
@@ -299,7 +301,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                       ? null
                       : () => _editCategoryBudget(line, title),
                   icon: const Icon(Icons.edit_outlined, size: 16),
-                  label: const Text('Điều chỉnh hạn mức'),
+                  label: Text(tr.adjustLimit),
                 ),
               ),
           ],

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../l10n/app_strings.dart';
 import '../../providers/app_providers.dart';
 import 'register_screen.dart';
 
 import '../../core/errors.dart';
 import '../../data/auth_repository.dart';
+import '../../widgets/language_picker.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -86,8 +88,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     _passwordController.clear();
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Đăng ký thành công. Hãy đăng nhập tài khoản mới.'),
+      SnackBar(
+        content: Text(tr.registerSuccess),
       ),
     );
   }
@@ -95,7 +97,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Đăng nhập')),
+      appBar: AppBar(
+        title: Text(tr.login),
+        actions: const [LanguagePicker()],
+      ),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -112,8 +117,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     style: Theme.of(context).textTheme.headlineLarge,
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Ghi lại chi tiêu mỗi ngày',
+                  Text(
+                    tr.loginTagline,
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 32),
@@ -132,7 +137,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                       if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
                           .hasMatch(email)) {
-                        return 'Nhập email hợp lệ';
+                        return tr.enterValidEmail;
                       }
 
                       return null;
@@ -148,11 +153,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     textInputAction: TextInputAction.done,
                     onFieldSubmitted: (_) => _login(),
                     decoration: InputDecoration(
-                      labelText: 'Mật khẩu',
+                      labelText: tr.password,
                       prefixIcon: const Icon(Icons.lock_outline),
                       border: const OutlineInputBorder(),
                       suffixIcon: IconButton(
-                        tooltip: 'Ẩn/hiện mật khẩu',
+                        tooltip: tr.togglePassword,
                         onPressed: _loading
                             ? null
                             : () => setState(
@@ -167,7 +172,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return 'Nhập mật khẩu';
+                        return tr.enterPassword;
                       }
                       return null;
                     },
@@ -176,13 +181,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   FilledButton(
                     onPressed: _loading ? null : _login,
                     child: Text(
-                      _loading ? 'Đang đăng nhập…' : 'Đăng nhập',
+                      _loading ? tr.loggingIn : tr.login,
                     ),
                   ),
                   const SizedBox(height: 8),
                   TextButton(
                     onPressed: _loading ? null : _openRegister,
-                    child: const Text('Chưa có tài khoản? Đăng ký'),
+                    child: Text(tr.noAccountRegister),
                   ),
                 ],
               ),

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../l10n/app_strings.dart';
 import '../expense_form/add_expense_screen.dart';
 import '../account/account_screen.dart';
 
@@ -38,7 +39,7 @@ class TodayScreen extends ConsumerWidget {
     return pet.when(
       loading: () => const Center(child: CircularProgressIndicator.adaptive()),
       error: (error, _) => Center(
-        child: Text('Không tải được bạn đồng hành. ${friendlyError(error)}'),
+        child: Text(tr.petLoadFailed(friendlyError(error))),
       ),
       data: (kind) => kind == null
           ? PetPickerScreen(
@@ -89,8 +90,8 @@ class _PetRoom extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SectionHeader(
-                  title: 'Hôm nay đã chi',
-                  actionLabel: 'Xem lịch',
+                  title: tr.spentToday,
+                  actionLabel: tr.viewCalendar,
                   onAction: () => openDayInCalendar(ref, today),
                 ),
                 AsyncView<List<Expense>>(
@@ -215,8 +216,8 @@ class _RoomScene extends ConsumerWidget {
                     child: _RoomPill(
                       icon: Icons.calendar_month,
                       label: daysLeft > 0
-                          ? 'Tháng ${month.month} · còn $daysLeft ngày'
-                          : 'Ngày cuối tháng ${month.month}',
+                          ? tr.monthDaysLeft(month.month, daysLeft)
+                          : tr.monthLastDay(month.month),
                     ),
                   ),
                 ),
@@ -244,13 +245,13 @@ class _RoomScene extends ConsumerWidget {
               children: [
                 _RoomButton(
                   icon: Icons.history,
-                  label: 'Lịch sử',
+                  label: tr.history,
                   onTap: () => ref.read(tabIndexProvider.notifier).select(1),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 _RoomButton(
                   icon: Icons.pets,
-                  label: 'Đổi bạn',
+                  label: tr.changePet,
                   onTap: () => showPetPickerSheet(
                     context,
                     current: kind,
@@ -267,7 +268,7 @@ class _RoomScene extends ConsumerWidget {
             top: top + _wallHeight + 14,
             child: _RoomButton(
               icon: Icons.photo_camera,
-              label: 'Chụp',
+              label: tr.capture,
               highlighted: true,
               onTap: () => startCaptureFlow(context, ref),
             ),
@@ -283,7 +284,7 @@ class _RoomScene extends ConsumerWidget {
                 label: [
                   kind.label,
                   status.mood.label,
-                  if (status.pacePercent != null) 'nhịp ${status.pacePercent}%',
+                  if (status.pacePercent != null) tr.pace(status.pacePercent!),
                 ].join(' · '),
               ),
             ),
@@ -547,7 +548,7 @@ class _AccountButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final name = ref.watch(currentUserNameProvider);
     return Pressable(
-      semanticLabel: 'Tài khoản',
+      semanticLabel: tr.account,
       // mo man Tai khoan
       onTap: () {
         Navigator.of(context).push(
@@ -616,12 +617,12 @@ class _GoalCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Mục tiêu tháng ${month.month}',
+            tr.monthGoal(month.month),
             style: AppText.finePrint.copyWith(color: AppColors.inkMuted48),
           ),
           const SizedBox(height: 4),
           Text(
-            'Chạm để đặt mục tiêu',
+            tr.tapToSetGoal,
             style: AppText.captionStrong.copyWith(color: AppColors.primary),
           ),
         ],
@@ -634,11 +635,11 @@ class _GoalCard extends StatelessWidget {
           (week ?? const <CalendarDay>[]).reversed.take(5).toList().reversed;
       final String hint;
       if (total.remaining < 0) {
-        hint = 'Đã vượt ${formatShort(-total.remaining)}';
+        hint = tr.overBy(formatShort(-total.remaining));
       } else if (daily == null) {
-        hint = 'Còn ${formatShort(total.remaining)} cho hôm nay';
+        hint = tr.leftForToday(formatShort(total.remaining));
       } else {
-        hint = 'Hôm nay được chi ${formatShort(daily)}';
+        hint = tr.canSpendToday(formatShort(daily));
       }
 
       content = Column(
@@ -648,7 +649,7 @@ class _GoalCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Mục tiêu ${formatVnd(total.limit)}',
+                  tr.goalLine(formatVnd(total.limit)),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style:
@@ -670,7 +671,7 @@ class _GoalCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Đã chi ${formatShort(total.spent)}',
+            tr.spentShort(formatShort(total.spent)),
             style: AppText.finePrint.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 2),
@@ -698,7 +699,7 @@ class _GoalCard extends StatelessWidget {
     }
 
     return Pressable(
-      semanticLabel: 'Mục tiêu chi tháng',
+      semanticLabel: tr.monthlyGoal,
       onTap: openSheet,
       child: Container(
         padding:
@@ -734,15 +735,24 @@ class _TodayTotals extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
         children: [
+          // Tieng Anh: ₫ dung truoc so (xem formatVnd)
+          if (tr.currencySymbolFirst) ...[
+            Text('₫',
+                style: AppText.captionStrong
+                    .copyWith(color: AppColors.inkMuted48)),
+            const SizedBox(width: 4),
+          ],
           Text(formatGrouped(total),
               style: AppText.tagline.copyWith(fontSize: 26)),
-          const SizedBox(width: 4),
-          Text('₫',
-              style:
-                  AppText.captionStrong.copyWith(color: AppColors.inkMuted48)),
+          if (!tr.currencySymbolFirst) ...[
+            const SizedBox(width: 4),
+            Text('₫',
+                style: AppText.captionStrong
+                    .copyWith(color: AppColors.inkMuted48)),
+          ],
           const Spacer(),
           Text(
-            '${items.length} khoản · $photos ảnh',
+            tr.todaySummary(items.length, photos),
             style: AppText.caption.copyWith(color: AppColors.inkMuted48),
           ),
         ],
@@ -788,7 +798,7 @@ class _CaptureTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Pressable(
-      semanticLabel: 'Chụp khoản mới',
+      semanticLabel: tr.captureNew,
       onTap: () => startCaptureFlow(context, ref),
       child: SizedBox(
         width: 116,
@@ -813,7 +823,7 @@ class _CaptureTile extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
-              'Chụp khoản mới',
+              tr.captureNew,
               style: AppText.captionStrong.copyWith(color: AppColors.primary),
             ),
             const SizedBox(height: 2),

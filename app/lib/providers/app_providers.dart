@@ -6,6 +6,7 @@ import '../core/date_utils.dart';
 import '../data/auth_repository.dart';
 import '../data/expense_repository.dart';
 import '../data/mock_expense_repository.dart';
+import '../l10n/app_strings.dart';
 import '../models/budget.dart';
 import '../models/calendar.dart';
 import '../models/category.dart';
@@ -68,7 +69,7 @@ class CurrentUserNameNotifier extends Notifier<String> {
     final cleaned = name.trim();
 
     if (cleaned.isEmpty || cleaned.length > 50) {
-      throw ArgumentError('Tên phải có từ 1 đến 50 ký tự');
+      throw ArgumentError(tr.nameLength);
     }
 
     state = cleaned;

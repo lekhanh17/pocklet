@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme.dart';
 import '../../core/errors.dart';
+import '../../l10n/app_strings.dart';
 import '../../models/expense.dart';
 import '../../providers/app_providers.dart';
 import '../../widgets/photo_thumb.dart';
@@ -55,19 +56,18 @@ class _PhotoViewerScreenState extends ConsumerState<PhotoViewerScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Xóa ảnh?'),
-        content: const Text(
-          'Ảnh sẽ được bỏ khỏi khoản chi. '
-          'Thông tin khoản chi vẫn được giữ nguyên.',
+        title: Text(tr.deletePhotoTitle),
+        content: Text(
+          tr.deletePhotoMessage,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Hủy'),
+            child: Text(tr.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Xóa'),
+            child: Text(tr.delete),
           ),
         ],
       ),
@@ -85,7 +85,7 @@ class _PhotoViewerScreenState extends ConsumerState<PhotoViewerScreen> {
       setState(() => _deleting = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Không xóa được ảnh. ${friendlyError(e)}'),
+          content: Text(tr.deletePhotoFailed(friendlyError(e))),
         ),
       );
       return;
@@ -118,7 +118,7 @@ class _PhotoViewerScreenState extends ConsumerState<PhotoViewerScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Xoá ảnh',
+            tooltip: tr.removePhoto,
             // Tren nen toi dung xanh sang (primaryOnDark)
             color: AppColors.primaryOnDark,
             icon: const Icon(Icons.delete_outline),

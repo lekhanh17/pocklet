@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../core/coming_soon.dart';
 import '../../core/image_compress.dart';
 import '../../core/theme.dart';
+import '../../l10n/app_strings.dart';
 import '../../models/expense.dart';
 import '../../widgets/photo_thumb.dart';
 import '../../widgets/pressable.dart';
@@ -93,7 +94,7 @@ class _CaptureScreenState extends State<CaptureScreen>
       return;
     }
     if (_cameras.isEmpty) {
-      if (mounted) setState(() => _error = 'Không tìm thấy camera trên máy.');
+      if (mounted) setState(() => _error = tr.noCamera);
       return;
     }
     final back =
@@ -143,10 +144,9 @@ class _CaptureScreenState extends State<CaptureScreen>
       case 'CameraAccessDenied':
       case 'CameraAccessDeniedWithoutPrompt':
       case 'CameraAccessRestricted':
-        return 'Chưa cấp quyền camera. Bật trong Cài đặt của máy, '
-            'hoặc chọn ảnh từ thư viện.';
+        return tr.cameraDenied;
       default:
-        return 'Không mở được camera (${e.code}).';
+        return tr.cameraFailed(e.code);
     }
   }
 
@@ -197,7 +197,7 @@ class _CaptureScreenState extends State<CaptureScreen>
     } on CameraException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Không chụp được ảnh (${e.code})')),
+          SnackBar(content: Text(tr.captureFailed(e.code))),
         );
       }
     } finally {
@@ -217,9 +217,7 @@ class _CaptureScreenState extends State<CaptureScreen>
     } on PlatformException {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text(
-                  'Không mở được thư viện ảnh. Kiểm tra quyền trong Cài đặt.')),
+          SnackBar(content: Text(tr.galleryFailed)),
         );
       }
       return;
@@ -294,12 +292,12 @@ class _CaptureScreenState extends State<CaptureScreen>
                 children: [
                   _RoundButton(
                     icon: Icons.close,
-                    label: 'Đóng',
+                    label: tr.close,
                     onTap: () => Navigator.of(context).pop(),
                   ),
                   Expanded(
                     child: Text(
-                      _reviewing ? 'Thêm ghi chú' : 'Chụp khoản chi',
+                      _reviewing ? tr.addNote : tr.captureExpense,
                       textAlign: TextAlign.center,
                       style: AppText.bodyStrong
                           .copyWith(color: AppColors.bodyOnDark),
@@ -356,7 +354,7 @@ class _CaptureScreenState extends State<CaptureScreen>
       children: [
         Pressable(
           // TODO(FR-22): quet hoa don bang OCR
-          onTap: () => showComingSoon(context, 'Quét hoá đơn'),
+          onTap: () => showComingSoon(context, tr.scanReceipt),
           child: Container(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.md,
@@ -373,7 +371,7 @@ class _CaptureScreenState extends State<CaptureScreen>
                     color: AppColors.bodyOnDark, size: 18),
                 const SizedBox(width: AppSpacing.xs),
                 Text(
-                  'Quét hoá đơn',
+                  tr.scanReceipt,
                   style: AppText.captionStrong
                       .copyWith(color: AppColors.bodyOnDark),
                 ),
@@ -387,7 +385,7 @@ class _CaptureScreenState extends State<CaptureScreen>
           children: [
             _RoundButton(
               icon: Icons.photo_library_outlined,
-              label: 'Chọn từ thư viện',
+              label: tr.fromGallery,
               onTap: _pickFromGallery,
             ),
             _ShutterButton(
@@ -396,7 +394,7 @@ class _CaptureScreenState extends State<CaptureScreen>
             ),
             _RoundButton(
               icon: Icons.cameraswitch_outlined,
-              label: 'Đổi camera',
+              label: tr.switchCamera,
               onTap: _cameras.length > 1 ? _switchCamera : null,
             ),
           ],
@@ -405,7 +403,7 @@ class _CaptureScreenState extends State<CaptureScreen>
         TextButton(
           style: TextButton.styleFrom(foregroundColor: AppColors.primaryOnDark),
           onPressed: _openForm,
-          child: const Text('Nhập không có ảnh'),
+          child: Text(tr.enterWithoutPhoto),
         ),
       ],
     );
@@ -420,7 +418,7 @@ class _CaptureScreenState extends State<CaptureScreen>
         children: [
           _RoundButton(
             icon: Icons.refresh,
-            label: 'Chụp lại',
+            label: tr.retake,
             onTap: _retake,
           ),
           _NextButton(onTap: _openForm),
@@ -444,7 +442,7 @@ class _CaptureScreenState extends State<CaptureScreen>
             Positioned(
               top: AppSpacing.sm,
               right: AppSpacing.sm,
-              child: OverlayChip(label: '+${paths.length - 1} ảnh'),
+              child: OverlayChip(label: '+${tr.photoCount(paths.length - 1)}'),
             ),
           Positioned(
             left: AppSpacing.lg,
@@ -529,7 +527,7 @@ class _NoteOnPhoto extends StatelessWidget {
         style: AppText.bodyStrong,
         cursorColor: AppColors.primary,
         decoration: InputDecoration.collapsed(
-          hintText: 'Thêm ghi chú…',
+          hintText: tr.addNoteHint,
           hintStyle: AppText.body.copyWith(color: AppColors.inkMuted80),
         ).copyWith(counterText: ''),
       ),
@@ -580,7 +578,7 @@ class _ShutterButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Pressable(
-      semanticLabel: 'Chụp',
+      semanticLabel: tr.capture,
       onTap: busy ? null : onTap,
       child: Container(
         width: 78,
@@ -612,7 +610,7 @@ class _NextButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Pressable(
-      semanticLabel: 'Tiếp',
+      semanticLabel: tr.next,
       onTap: onTap,
       child: Container(
         width: 78,
