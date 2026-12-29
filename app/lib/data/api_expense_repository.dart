@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
+import '../core/errors.dart';
 import '../l10n/app_strings.dart';
 import '../models/budget.dart';
 import '../models/calendar.dart';
@@ -109,12 +111,59 @@ class ApiExpenseRepository implements ExpenseRepository {
     return result;
   }
 
+  /// Khoan chi gui di ma khong nhan duoc tra loi (mat mang, cho qua 20 giay).
+  /// Server co the da luu roi, nen lan bam Luu sau phai hoi lai truoc khi gui.
+  ({Map<String, dynamic> body, DateTime sentAt})? _unanswered;
+
   @override
   Future<ExpenseSaveResult> addExpense(ExpenseDraft draft) async {
     _validateDraft(draft);
-    final json =
-        await _api.post('/api/expenses', draft.toJson()) as Map<String, dynamic>;
-    return ExpenseSaveResult.fromJson(json);
+    final body = draft.toJson();
+    final previous = _unanswered;
+    final retrying = previous != null && mapEquals(previous.body, body);
+    if (retrying) {
+      final saved = await _findSaved(draft, previous.sentAt);
+      if (saved != null) {
+        _unanswered = null;
+        return ExpenseSaveResult(expense: saved);
+      }
+    }
+
+    final sentAt = retrying ? previous.sentAt : DateTime.now();
+    try {
+      final json =
+          await _api.post('/api/expenses', body) as Map<String, dynamic>;
+      _unanswered = null;
+      return ExpenseSaveResult.fromJson(json);
+    } on ApiException catch (e) {
+      _unanswered =
+          e.statusCode == null ? (body: body, sentAt: sentAt) : null;
+      rethrow;
+    }
+  }
+
+  /// Khoan chi giong het [draft] da co tren server, tao tu luc gui lan dau.
+  Future<Expense?> _findSaved(ExpenseDraft draft, DateTime sentAt) async {
+    final json = await _api.get('/api/expenses', query: {
+      'from': _day(draft.spentAt),
+      'to': _day(draft.spentAt),
+      'categoryId': draft.categoryId,
+      'min': draft.amount,
+      'max': draft.amount,
+      'pageSize': 100,
+    }) as Map<String, dynamic>;
+    // Dong ho may chu va dien thoai co the lech nhau vai phut
+    final earliest = sentAt.subtract(const Duration(minutes: 5));
+    for (final item in (json['items'] as List<dynamic>)) {
+      final data = item as Map<String, dynamic>;
+      final expense = Expense.fromJson(data);
+      if (isoWithOffset(expense.spentAt) == isoWithOffset(draft.spentAt) &&
+          expense.note == draft.note &&
+          DateTime.parse(data['createdAt'] as String).isAfter(earliest)) {
+        return expense;
+      }
+    }
+    return null;
   }
 
   @override

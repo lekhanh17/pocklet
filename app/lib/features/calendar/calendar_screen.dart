@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_strings.dart';
-import '../expense_form/add_expense_screen.dart';
+import '../expense_form/expense_saved.dart';
 import '../search/search_screen.dart';
 
 import '../../core/date_utils.dart';
@@ -40,10 +40,8 @@ class CalendarScreen extends ConsumerWidget {
     void next() => showCalendarMonth(ref, nextMonth);
 
     return RefreshIndicator.adaptive(
-      onRefresh: () async {
-        refreshExpenseData(ref);
-        await ref.read(calendarMonthProvider(month).future);
-      },
+      onRefresh: () => pullToRefresh(
+          ref, () => ref.read(calendarMonthProvider(month).future)),
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
@@ -111,8 +109,7 @@ class CalendarScreen extends ConsumerWidget {
                       child: AsyncView<CalendarMonth>(
                         value: monthData,
                         loadingHeight: 360,
-                        onRetry: () =>
-                            ref.invalidate(calendarMonthProvider(month)),
+                        onRetry: () => refreshExpenseData(ref),
                         builder: (data) =>
                             _MonthGrid(month: month, data: data, today: today),
                       ),
@@ -356,7 +353,10 @@ class _DayCell extends ConsumerWidget {
             right: 2,
             bottom: 3,
             child: Center(
-              child: OverlayChip(label: formatShort(day.total), small: true),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: OverlayChip(label: formatShort(day.total), small: true),
+              ),
             ),
           ),
         ],
@@ -427,16 +427,18 @@ class _DayLabels extends StatelessWidget {
             ),
           ),
           const Spacer(),
+          // So dai thi thu nho lai: cat chu se doc sai so tien ("150tr" con "150t")
           SizedBox(
             width: double.infinity,
-            child: Text(
-              amount,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.clip,
-              style: AppText.micro.copyWith(
-                fontWeight: FontWeight.w600,
-                color: color,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                amount,
+                maxLines: 1,
+                style: AppText.micro.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: color,
+                ),
               ),
             ),
           ),
@@ -482,7 +484,7 @@ class _DayDetail extends ConsumerWidget {
     final expenses = ref.watch(dayExpensesProvider(day));
     return AsyncView<List<Expense>>(
       value: expenses,
-      onRetry: () => ref.invalidate(dayExpensesProvider(day)),
+      onRetry: () => refreshExpenseData(ref),
       builder: (items) {
         final withPhoto = items.where((e) => e.hasPhotos).toList();
         final withoutPhoto = items.where((e) => !e.hasPhotos).toList();
@@ -603,16 +605,7 @@ class _PhotoTile extends StatelessWidget {
         const SizedBox(height: 6),
         // Cham ten: mo man Sua khoan chi
         Pressable(
-          // TODO(FR-08): mo man Sua khoan chi
-          onTap: () {
-            Navigator.of(context).push(
-              MaterialPageRoute<ExpenseSaveResult>(
-                builder: (_) => AddExpenseScreen(
-                  initialExpense: expense,
-                ),
-              ),
-            );
-          },
+          onTap: () => editExpense(context, expense),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -644,16 +637,7 @@ class _NoPhotoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Pressable(
-      // TODO(FR-08): mo man Sua khoan chi
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute<ExpenseSaveResult>(
-            builder: (_) => AddExpenseScreen(
-              initialExpense: expense,
-            ),
-          ),
-        );
-      },
+      onTap: () => editExpense(context, expense),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.md,
@@ -708,15 +692,7 @@ class _NoPhotoRow extends StatelessWidget {
                         const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
                   ),
                   // them anh cho khoan chi
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<ExpenseSaveResult>(
-                        builder: (_) => AddExpenseScreen(
-                          initialExpense: expense,
-                        ),
-                      ),
-                    );
-                  },
+                  onPressed: () => editExpense(context, expense),
                   icon: const Icon(Icons.add_a_photo_outlined, size: 16),
                   label: Text(tr.addPhoto),
                 ),

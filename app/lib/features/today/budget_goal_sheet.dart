@@ -40,6 +40,9 @@ class _BudgetGoalSheetState extends ConsumerState<_BudgetGoalSheet> {
   late String _digits = widget.current?.toString() ?? '';
   bool _saving = false;
 
+  /// Loi luu lan truoc, hien ngay tren nut Luu: snackbar se nam duoi sheet, khong ai thay.
+  String? _error;
+
   static const _presets = [2000000, 3000000, 5000000];
 
   int get _amount => _digits.isEmpty ? 0 : int.parse(_digits);
@@ -50,12 +53,18 @@ class _BudgetGoalSheetState extends ConsumerState<_BudgetGoalSheet> {
       HapticFeedback.heavyImpact();
       return;
     }
-    setState(() => _digits = next);
+    setState(() {
+      _digits = next;
+      _error = null;
+    });
   }
 
   Future<void> _save() async {
     if (_amount <= 0 || _saving) return;
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
     try {
       await ref
           .read(expenseRepositoryProvider)
@@ -65,10 +74,10 @@ class _BudgetGoalSheetState extends ConsumerState<_BudgetGoalSheet> {
       Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
-      setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(tr.saveGoalFailed(friendlyError(e)))),
-      );
+      setState(() {
+        _saving = false;
+        _error = tr.saveGoalFailed(friendlyError(e));
+      });
     }
   }
 
@@ -146,6 +155,14 @@ class _BudgetGoalSheetState extends ConsumerState<_BudgetGoalSheet> {
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
+              if (_error case final error?) ...[
+                Text(
+                  error,
+                  textAlign: TextAlign.center,
+                  style: AppText.caption.copyWith(color: AppColors.danger),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ],
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(

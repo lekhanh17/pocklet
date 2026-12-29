@@ -4,8 +4,10 @@ import 'package:flutter/services.dart';
 
 import '../../core/errors.dart';
 import '../../core/format.dart';
+import '../../core/theme.dart';
 import '../../l10n/app_strings.dart';
 import '../../models/budget.dart';
+import '../../models/category.dart';
 import '../../providers/app_providers.dart';
 import '../today/budget_goal_sheet.dart';
 
@@ -22,12 +24,44 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     DateTime.now().month,
   );
   bool _savingBudget = false;
+
+  /// Thêm hạn mức cho danh mục chưa có (FR-17): chọn danh mục rồi nhập số tiền.
+  Future<void> _addCategoryBudget(List<ExpenseCategory> choices) async {
+    final category = await showModalBottomSheet<ExpenseCategory>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: AppColors.parchment,
+      builder: (sheetContext) => ListView(
+        shrinkWrap: true,
+        children: [
+          ListTile(
+            title: Text(
+              tr.categoriesWithoutLimit,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+          for (final category in choices)
+            ListTile(
+              leading: Icon(category.icon, color: category.color),
+              title: Text(category.name),
+              onTap: () => Navigator.pop(sheetContext, category),
+            ),
+        ],
+      ),
+    );
+    if (category == null || !mounted) return;
+    await _editCategoryBudget(category.id, category.name);
+  }
+
+  /// [current] là hạn mức đang có; null là danh mục chưa đặt hạn mức.
   Future<void> _editCategoryBudget(
-    BudgetLine line,
-    String name,
-  ) async {
-    final categoryId = line.categoryId;
-    if (categoryId == null || _savingBudget) return;
+    int categoryId,
+    String name, {
+    int? current,
+  }) async {
+    if (_savingBudget) return;
 
     final month = _month;
     final formKey = GlobalKey<FormState>();
@@ -36,11 +70,14 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     final result = await showDialog<int>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(tr.adjustLimitOf(name)),
+        title: Text(
+          current == null ? '${tr.addLimit}: $name' : tr.adjustLimitOf(name),
+        ),
         content: Form(
           key: formKey,
           child: TextFormField(
-            initialValue: line.limit.toString(),
+            initialValue: current?.toString(),
+            autofocus: current == null,
             keyboardType: TextInputType.number,
             inputFormatters: [
               FilteringTextInputFormatter.digitsOnly,
@@ -98,17 +135,17 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
 
       refreshExpenseData(ref);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(tr.limitUpdated)),
-      );
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(tr.limitUpdated)));
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(tr.saveFailed(friendlyError(e))),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(tr.saveFailed(friendlyError(e)))),
+        );
     } finally {
       if (mounted) {
         setState(() => _savingBudget = false);
@@ -158,10 +195,9 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
           Expanded(
             child: budget.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, stack) => _errorView(
-                error,
-                () => ref.invalidate(budgetOverviewProvider(_month)),
-              ),
+              skipLoadingOnRefresh: !budget.hasError,
+              error: (error, stack) =>
+                  _errorView(error, () => refreshExpenseData(ref)),
               data: (overview) => categories.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (error, stack) => _errorView(
@@ -172,6 +208,13 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                   final names = {
                     for (final category in list) category.id: category.name,
                   };
+                  final limited = {
+                    for (final line in overview.categories) line.categoryId,
+                  };
+                  final unlimited = [
+                    for (final category in list)
+                      if (!limited.contains(category.id)) category,
+                  ];
 
                   return ListView(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
@@ -203,9 +246,22 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                           child: Text(tr.noTotalBudget),
                         ),
                       const SizedBox(height: 24),
-                      Text(
-                        tr.budgetByCategory,
-                        style: Theme.of(context).textTheme.titleMedium,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              tr.budgetByCategory,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: unlimited.isEmpty || _savingBudget
+                                ? null
+                                : () => _addCategoryBudget(unlimited),
+                            icon: const Icon(Icons.add),
+                            label: Text(tr.addLimit),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 8),
                       if (overview.categories.isEmpty)
@@ -245,6 +301,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
   }
 
   Widget _budgetCard(String title, BudgetLine line) {
+    final categoryId = line.categoryId;
     final Color color;
     final String status;
 //Chọn nhãn và màu theo mức sử dụng
@@ -284,7 +341,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              '$status • ${line.percent}%',
+              '$status • ${tr.usedPercent(line.percent)}',
               style: TextStyle(color: color),
             ),
             const SizedBox(height: 4),
@@ -293,13 +350,17 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                   ? tr.remainingLine(formatVnd(line.remaining))
                   : tr.overLine(formatVnd(-line.remaining)),
             ),
-            if (line.categoryId != null)
+            if (categoryId != null)
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton.icon(
                   onPressed: _savingBudget
                       ? null
-                      : () => _editCategoryBudget(line, title),
+                      : () => _editCategoryBudget(
+                            categoryId,
+                            title,
+                            current: line.limit,
+                          ),
                   icon: const Icon(Icons.edit_outlined, size: 16),
                   label: Text(tr.adjustLimit),
                 ),

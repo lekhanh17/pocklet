@@ -17,9 +17,10 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
   bool _busy = false;
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    // Bỏ thông báo cũ, nếu không câu báo lỗi phải xếp hàng sau "Đã thêm danh mục".
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   // Dùng chung cho thêm, sửa và xóa.

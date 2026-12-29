@@ -4,6 +4,7 @@ import '../../l10n/app_strings.dart';
 import '../categories/categories_screen.dart';
 import 'change_password_screen.dart';
 import '../../core/errors.dart';
+import '../../core/format.dart';
 import '../../data/auth_repository.dart';
 
 import '../../providers/app_providers.dart';
@@ -130,9 +131,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   Widget build(BuildContext context) {
     final name = ref.watch(currentUserNameProvider);
     final email = ref.watch(currentUserEmailProvider);
-    final avatarLetter = name.isEmpty
-        ? '?'
-        : name.trim().split(RegExp(r'\s+')).last.substring(0, 1).toUpperCase();
 
     return Scaffold(
       appBar: AppBar(
@@ -158,7 +156,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             child: CircleAvatar(
               radius: 36,
               child: Text(
-                avatarLetter,
+                // Cùng chữ với nút Tài khoản ở Hôm nay, tên có emoji vẫn đúng.
+                initialOf(name),
                 style: const TextStyle(fontSize: 28),
               ),
             ),

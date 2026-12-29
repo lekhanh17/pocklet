@@ -174,6 +174,9 @@ final authRepositoryProvider = Provider<AuthRepository>(
 
 final signedInProvider = StateProvider<bool>((ref) => false);
 
+/// Server báo token hết hạn (401), khác với người dùng tự đăng xuất.
+final sessionExpiredProvider = StateProvider<bool>((ref) => false);
+
 final currentUserEmailProvider = StateProvider<String>(
   (ref) => '',
 );

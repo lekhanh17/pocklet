@@ -57,6 +57,12 @@ public class BudgetRulesTests
         Assert.Equal(92, BudgetRules.Percent(1_850_000, 2_000_000));
         Assert.Equal(0, BudgetRules.Percent(100, 0));
     }
+
+    [Fact]
+    public void Percent_does_not_overflow_with_a_tiny_limit()
+    {
+        Assert.Equal(int.MaxValue, BudgetRules.Percent(1_000_000_000, 1));
+    }
 }
 
 public class CalendarRulesTests

@@ -40,6 +40,7 @@ Future<void> main() async {
 
   // Token het han giua chung (server tra 401): quay ve man Dang nhap.
   api.onUnauthorized = () {
+    container.read(sessionExpiredProvider.notifier).state = true;
     container.read(signedInProvider.notifier).state = false;
   };
 

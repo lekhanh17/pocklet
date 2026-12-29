@@ -179,6 +179,10 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           Expanded(
             //hiển thị trạng thái
             child: stats.when(
+              // Sửa khoản thu xong thì giữ nội dung cũ trong lúc tải lại,
+              // không nhảy về đầu trang. Đang lỗi thì hiện vòng xoay.
+              skipLoadingOnReload: !stats.hasError,
+              skipLoadingOnRefresh: !stats.hasError,
               loading: () => const Center(
                 child: CircularProgressIndicator(),
               ),
@@ -188,8 +192,12 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                   children: [
                     Text(tr.statsLoadFailed(friendlyError(error))),
                     TextButton(
-                      onPressed: () =>
-                          ref.invalidate(monthlyStatsProvider(_month)),
+                      // Lỗi nằm ở lịch, ngân sách, danh mục... mà màn này
+                      // lấy lại từ bộ nhớ, nên phải tải lại từ các nguồn đó.
+                      onPressed: () {
+                        refreshExpenseData(ref);
+                        ref.invalidate(monthlyStatsProvider(_month));
+                      },
                       child: Text(tr.retry),
                     ),
                   ],

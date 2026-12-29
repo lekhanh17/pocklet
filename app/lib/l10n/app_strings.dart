@@ -163,6 +163,8 @@ abstract class AppStrings {
   String get allSpending;
   String get noTotalBudget;
   String get budgetByCategory;
+  String get addLimit;
+  String get categoriesWithoutLimit;
   String get noCategoryBudget;
   String get withinLimit;
   String get nearLimit;
@@ -257,6 +259,7 @@ abstract class AppStrings {
   String get viewCalendar;
   String get history;
   String get changePet;
+  String get tapToRetry;
   String get tapToSetGoal;
   String get monthlyGoal;
   String get captureNew;
@@ -312,6 +315,7 @@ abstract class AppStrings {
   String loadFailedWith(String error);
   String limitLine(String amount);
   String spentLine(String amount);
+  String usedPercent(int percent);
   String remainingLine(String amount);
   String overLine(String amount);
   String calendarSummary(String total, int days);
@@ -351,7 +355,7 @@ abstract class AppStrings {
   String monthGoal(int month);
   String overBy(String amount);
   String leftForToday(String amount);
-  String canSpendToday(String amount);
+  String dailyFromTomorrow(String amount);
   String goalLine(String amount);
   String spentShort(String amount);
   String todaySummary(int count, int photos);

@@ -23,6 +23,8 @@ class AsyncView<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return value.when(
+      // Bam Thu lai sau khi loi thi hien vong xoay; keo de lam moi thi giu du lieu cu
+      skipLoadingOnRefresh: !value.hasError,
       data: builder,
       loading: () => SizedBox(
         height: loadingHeight,
