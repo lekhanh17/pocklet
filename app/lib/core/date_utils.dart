@@ -9,3 +9,6 @@ bool isSameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
 
 int daysInMonth(int year, int month) => DateTime(year, month + 1, 0).day;
+
+/// Ngay som nhat chon duoc cho khoan chi: dau nam ngoai.
+DateTime earliestSpentDate(DateTime today) => DateTime(today.year - 1);

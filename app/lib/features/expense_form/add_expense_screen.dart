@@ -10,6 +10,7 @@ import '../../core/errors.dart';
 import '../../core/format.dart';
 import '../../core/image_compress.dart';
 import '../../core/theme.dart';
+import '../../data/receipt_scanner.dart';
 import '../../l10n/app_strings.dart';
 import '../../models/category.dart';
 import '../../models/expense.dart';
@@ -22,10 +23,10 @@ import 'amount_keypad.dart';
 
 /// Anh dang cho trong form, chua tai len.
 class _PendingPhoto {
-  _PendingPhoto(this.path);
+  _PendingPhoto(this.path, {this.isReceipt = false});
 
   final String path;
-  bool isReceipt = false;
+  bool isReceipt;
 
   /// File da nen (BR-05). Giu lai de bam "Thu lai" khong phai nen lai tu dau.
   String? compressedPath;
@@ -39,6 +40,7 @@ class AddExpenseScreen extends ConsumerStatefulWidget {
     super.key,
     this.initialPhotos = const [],
     this.initialNote = '',
+    this.receiptScan,
     this.initialExpense,
   });
 
@@ -47,6 +49,9 @@ class AddExpenseScreen extends ConsumerStatefulWidget {
 
   /// Ghi chu da go tren anh o man Camera (kieu Locket).
   final String initialNote;
+
+  /// Ket qua quet hoa don (FR-22): dien san so tien, ngay va to nen vang.
+  final ReceiptScan? receiptScan;
   final Expense? initialExpense;
 
   @override
@@ -56,7 +61,7 @@ class AddExpenseScreen extends ConsumerStatefulWidget {
 class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
   late final List<_PendingPhoto> _photos = [
     for (final path in widget.initialPhotos.take(maxPhotosPerExpense))
-      _PendingPhoto(path),
+      _PendingPhoto(path, isReceipt: path == widget.receiptScan?.photoPath),
   ];
   late final _noteController = TextEditingController(
     text: widget.initialExpense?.note ?? widget.initialNote,
@@ -66,14 +71,38 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
   bool get _isEditing => widget.initialExpense != null;
   int get _existingPhotoCount => widget.initialExpense?.photos.length ?? 0;
 
-  late String _digits = widget.initialExpense?.amount.toString() ?? '';
+  late String _digits =
+      (widget.initialExpense?.amount ?? widget.receiptScan?.amount)
+              ?.toString() ??
+          '';
   late int? _categoryId = widget.initialExpense?.categoryId;
-  late DateTime _spentAt = widget.initialExpense?.spentAt ?? DateTime.now();
+  late DateTime _spentAt =
+      widget.initialExpense?.spentAt ?? _scannedTime() ?? DateTime.now();
   bool _saving = false;
+
+  /// So tien, ngay con dung nhu hoa don: to nen vang. Nguoi dung sua thi bo.
+  late bool _amountScanned = widget.receiptScan?.amount != null;
+  late bool _dateScanned = widget.receiptScan?.date != null;
 
   int get _amount => _digits.isEmpty ? 0 : int.parse(_digits);
 
   bool get _canSave => _amount >= 1 && _categoryId != null && !_saving;
+
+  /// Hoa don chi cho ngay (BR-08), gio lay theo luc nhap.
+  DateTime? _scannedTime() {
+    final date = widget.receiptScan?.date;
+    if (date == null) return null;
+    final now = DateTime.now();
+    return DateTime(date.year, date.month, date.day, now.hour, now.minute);
+  }
+
+  /// Loi nhac duoi so tien sau khi quet. Null: khong quet, hoac da sua het.
+  String? get _scanMessage {
+    final scan = widget.receiptScan;
+    if (scan == null) return null;
+    if (scan.amount == null && _digits.isEmpty) return tr.scanNoTotal;
+    return _amountScanned || _dateScanned ? tr.scanCheck : null;
+  }
 
   @override
   void initState() {
@@ -97,7 +126,10 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       HapticFeedback.heavyImpact(); // vuot 1.000.000.000 ₫ (BR-01)
       return;
     }
-    setState(() => _digits = next);
+    setState(() {
+      _digits = next;
+      _amountScanned = false;
+    });
   }
 
   void _showMessage(String message) {
@@ -183,7 +215,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     final date = await showDatePicker(
       context: context,
       initialDate: _spentAt,
-      firstDate: DateTime(now.year - 1),
+      firstDate: earliestSpentDate(now),
       lastDate: now,
     );
     if (date == null || !mounted) return;
@@ -198,7 +230,10 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       picked = DateTime.now();
       _showMessage(tr.futureTime);
     }
-    setState(() => _spentAt = picked);
+    setState(() {
+      _spentAt = picked;
+      _dateScanned = false;
+    });
   }
 
   String _spentAtLabel() {
@@ -210,7 +245,10 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     } else if (day == DateTime(today.year, today.month, today.day - 1)) {
       dayLabel = tr.yesterday;
     } else {
-      dayLabel = formatFullDay(_spentAt);
+      // Khac nam thi ghi ca nam: hoa don cu, hoac OCR doc nham nam
+      dayLabel = _spentAt.year == today.year
+          ? formatFullDay(_spentAt)
+          : '${formatDayMonth(_spentAt)}/${_spentAt.year}';
     }
     return '$dayLabel, ${formatTime(_spentAt)}';
   }
@@ -384,6 +422,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
   @override
   Widget build(BuildContext context) {
     final categories = ref.watch(categoriesProvider);
+    final scanMessage = _scanMessage;
 
     return PopScope(
       canPop: !_saving,
@@ -454,7 +493,11 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  _AmountDisplay(amount: _amount),
+                  _AmountDisplay(amount: _amount, scanned: _amountScanned),
+                  if (scanMessage != null) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    _ScanMessage(scanMessage),
+                  ],
                   const SizedBox(height: AppSpacing.lg),
                   Text(
                     tr.category,
@@ -483,7 +526,11 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                     padding: EdgeInsets.zero,
                     child: Column(
                       children: [
-                        _TimeRow(label: _spentAtLabel(), onTap: _pickDateTime),
+                        _TimeRow(
+                          label: _spentAtLabel(),
+                          scanned: _dateScanned,
+                          onTap: _pickDateTime,
+                        ),
                         const Divider(
                             height: 1, indent: 52, color: AppColors.hairline),
                         _noteField(),
@@ -708,9 +755,10 @@ class _PhotoItem extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _AmountDisplay extends StatelessWidget {
-  const _AmountDisplay({required this.amount});
+  const _AmountDisplay({required this.amount, required this.scanned});
 
   final int amount;
+  final bool scanned;
 
   @override
   Widget build(BuildContext context) {
@@ -722,33 +770,85 @@ class _AmountDisplay extends StatelessWidget {
           style: AppText.captionStrong.copyWith(color: AppColors.inkMuted48),
         ),
         const SizedBox(height: AppSpacing.xxs),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            textDirection: amountRowDirection,
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 120),
-                transitionBuilder: (child, animation) =>
-                    FadeTransition(opacity: animation, child: child),
-                child: Text(
-                  formatGrouped(amount),
-                  key: ValueKey(amount),
-                  maxLines: 1,
-                  style: AppText.displayLg.copyWith(
-                    fontSize: 48,
-                    letterSpacing: -0.8,
-                    color: color,
+        _ScannedMark(
+          visible: scanned,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              textDirection: amountRowDirection,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 120),
+                  transitionBuilder: (child, animation) =>
+                      FadeTransition(opacity: animation, child: child),
+                  child: Text(
+                    formatGrouped(amount),
+                    key: ValueKey(amount),
+                    maxLines: 1,
+                    style: AppText.displayLg.copyWith(
+                      fontSize: 48,
+                      letterSpacing: -0.8,
+                      color: color,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 6),
-              Text('₫',
-                  style: AppText.tagline.copyWith(color: AppColors.inkMuted48)),
-            ],
+                const SizedBox(width: 6),
+                Text('₫',
+                    style:
+                        AppText.tagline.copyWith(color: AppColors.inkMuted48)),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Quet hoa don (FR-22)
+// ---------------------------------------------------------------------------
+
+/// Nen vang sau gia tri doc tu hoa don, de nguoi dung kiem tra.
+class _ScannedMark extends StatelessWidget {
+  const _ScannedMark({required this.visible, required this.child});
+
+  final bool visible;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+      decoration: BoxDecoration(
+        color: visible ? AppColors.scanned : null,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _ScanMessage extends StatelessWidget {
+  const _ScanMessage(this.message);
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const Icon(Icons.document_scanner_outlined,
+            size: 18, color: AppColors.inkMuted80),
+        const SizedBox(width: AppSpacing.xs),
+        Flexible(
+          child: Text(
+            message,
+            style: AppText.caption.copyWith(color: AppColors.inkMuted80),
           ),
         ),
       ],
@@ -839,9 +939,14 @@ class _CategoryItem extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _TimeRow extends StatelessWidget {
-  const _TimeRow({required this.label, required this.onTap});
+  const _TimeRow({
+    required this.label,
+    required this.scanned,
+    required this.onTap,
+  });
 
   final String label;
+  final bool scanned;
   final VoidCallback onTap;
 
   @override
@@ -858,8 +963,21 @@ class _TimeRow extends StatelessWidget {
             const Icon(Icons.schedule, color: AppColors.inkMuted48),
             const SizedBox(width: AppSpacing.sm),
             Text(tr.time, style: AppText.body),
-            const Spacer(),
-            Text(label, style: AppText.body.copyWith(color: AppColors.primary)),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              // Nhan dai (co ca nam) thi thu nho vua dong, khong tran ra ngoai
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: _ScannedMark(
+                  visible: scanned,
+                  child: Text(
+                    label,
+                    style: AppText.body.copyWith(color: AppColors.primary),
+                  ),
+                ),
+              ),
+            ),
             const Icon(Icons.chevron_right, color: AppColors.primary),
           ],
         ),
