@@ -65,6 +65,10 @@ class CurrentUserNameNotifier extends Notifier<String> {
   String build() =>
       ref.read(authRepositoryProvider).currentUser?.displayName ?? 'Khánh Lê';
 
+  /// Ten do server tra ve luc dang nhap: nhan nguyen, khong kiem tra do dai
+  /// (server cho toi 100 ky tu, form cua app chi cho 50).
+  void load(String name) => state = name;
+
   void updateName(String name) {
     final cleaned = name.trim();
 
@@ -189,14 +193,27 @@ final calendarViewModeProvider =
 // Hanh dong dung chung
 // ---------------------------------------------------------------------------
 
-/// Tai lai moi du lieu khoan chi (keo de lam moi, va sau nay sau khi them, sua, xoa
+/// Tai lai moi du lieu khoan chi (keo de lam moi, nut Thu lai, va sau khi them, sua, xoa
 /// khoan chi): invalidate ca family nen moi ngay, moi thang da mo deu lay lai.
 void refreshExpenseData(WidgetRef ref) {
+  // Danh muc it khi doi nen chi lay lai khi lan truoc bi loi. Khong lay lai thi
+  // co mang roi ma moi khoan chi van hien la "Khác".
+  if (ref.read(categoriesProvider).hasError) ref.invalidate(categoriesProvider);
   ref.invalidate(dayExpensesProvider);
   ref.invalidate(calendarMonthProvider);
   ref.invalidate(budgetOverviewProvider);
   ref.invalidate(last7DaysProvider);
   ref.invalidate(monthIncomesProvider);
+}
+
+/// Keo de lam moi: cho [load] xong moi an vong xoay. Loi mang da hien trong
+/// tung khung nen khong nem tiep ra ngoai.
+Future<void> pullToRefresh(
+    WidgetRef ref, Future<void> Function() load) async {
+  refreshExpenseData(ref);
+  try {
+    await load();
+  } catch (_) {}
 }
 
 /// Qua ngay moi: neu Lich dang chon "hom nay" cu thi chuyen sang hom nay moi

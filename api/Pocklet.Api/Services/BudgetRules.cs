@@ -9,9 +9,12 @@ public static class BudgetRules
     public const string Warning = "warning";
     public const string Exceeded = "exceeded";
 
-    /// <summary>Phần trăm đã dùng, làm tròn xuống: 1.850.000 / 2.000.000 = 92.</summary>
+    /// <summary>
+    /// Phần trăm đã dùng, làm tròn xuống: 1.850.000 / 2.000.000 = 92.
+    /// Hạn mức quá nhỏ (ví dụ 1 ₫) thì dừng ở int.MaxValue: để tràn số thì khoản chi đã lưu rồi mà API vẫn báo lỗi 500.
+    /// </summary>
     public static int Percent(decimal spent, decimal limit) =>
-        limit <= 0 ? 0 : (int)Math.Floor(spent * 100m / limit);
+        limit <= 0 ? 0 : (int)Math.Min(Math.Floor(spent * 100m / limit), int.MaxValue);
 
     /// <summary>Nhãn luôn hiện trên màn hình: từ 80% là "sắp hết", trên 100% là "vượt".</summary>
     public static string Level(decimal spent, decimal limit)

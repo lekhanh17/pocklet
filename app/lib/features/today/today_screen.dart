@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_strings.dart';
-import '../expense_form/add_expense_screen.dart';
+import '../expense_form/expense_saved.dart';
 import '../account/account_screen.dart';
 
 import '../../core/date_utils.dart';
@@ -60,19 +60,17 @@ class _PetRoom extends ConsumerWidget {
     // Lay tu todayProvider (khong goi DateTime.now()) de qua nua dem phong tu sang ngay moi
     final today = ref.watch(todayProvider);
     final month = monthOf(today);
-    final budget = ref.watch(budgetOverviewProvider(month)).valueOrNull;
+    final budget = ref.watch(budgetOverviewProvider(month));
     final week = ref.watch(last7DaysProvider).valueOrNull;
     final expenses = ref.watch(dayExpensesProvider(today));
-    final status = budget == null
-        ? const PetStatus(mood: PetMood.unknown)
-        : petStatusFor(budget, today);
+    // Chua tai xong hoac loi mang: null, khong duoc noi la "chua dat muc tieu"
+    final overview = budget.valueOrNull;
+    final status = overview == null ? null : petStatusFor(overview, today);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return RefreshIndicator.adaptive(
-      onRefresh: () async {
-        refreshExpenseData(ref);
-        await ref.read(budgetOverviewProvider(month).future);
-      },
+      onRefresh: () => pullToRefresh(
+          ref, () => ref.read(budgetOverviewProvider(month).future)),
       child: ListView(
         padding: EdgeInsets.only(bottom: bottomInset + AppSpacing.xl),
         children: [
@@ -96,7 +94,7 @@ class _PetRoom extends ConsumerWidget {
                 ),
                 AsyncView<List<Expense>>(
                   value: expenses,
-                  onRetry: () => ref.invalidate(dayExpensesProvider(today)),
+                  onRetry: () => refreshExpenseData(ref),
                   builder: (items) => Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -129,8 +127,10 @@ class _RoomScene extends ConsumerWidget {
   });
 
   final PetKind kind;
-  final PetStatus status;
-  final BudgetOverview? budget;
+
+  /// Null khi chua co so lieu ngan sach (dang tai hoac loi mang).
+  final PetStatus? status;
+  final AsyncValue<BudgetOverview> budget;
   final List<CalendarDay>? week;
   final DateTime today;
 
@@ -142,6 +142,7 @@ class _RoomScene extends ConsumerWidget {
     final top = MediaQuery.paddingOf(context).top;
     final month = monthOf(today);
     final daysLeft = daysInMonth(month.year, month.month) - today.day;
+    final status = this.status;
 
     return SizedBox(
       height: top + _wallHeight + _floorHeight,
@@ -193,15 +194,20 @@ class _RoomScene extends ConsumerWidget {
             right: 0,
             bottom: 52,
             child: Center(
-              child: PetView(kind: kind, mood: status.mood, size: 190),
+              child: PetView(
+                kind: kind,
+                mood: status?.mood ?? PetMood.unknown,
+                size: 190,
+              ),
             ),
           ),
           // Bong bong loi noi
-          Positioned(
-            right: AppSpacing.md,
-            top: top + 196,
-            child: _SpeechBubble(text: status.mood.speech),
-          ),
+          if (status != null)
+            Positioned(
+              right: AppSpacing.md,
+              top: top + 196,
+              child: _SpeechBubble(text: status.mood.speech),
+            ),
           // Thanh tren: thang, nut tai khoan
           Positioned(
             left: AppSpacing.md,
@@ -235,6 +241,7 @@ class _RoomScene extends ConsumerWidget {
               status: status,
               week: week,
               today: today,
+              onRetry: () => refreshExpenseData(ref),
             ),
           ),
           // Nut ben trai tren san
@@ -283,8 +290,8 @@ class _RoomScene extends ConsumerWidget {
                 icon: Icons.favorite,
                 label: [
                   kind.label,
-                  status.mood.label,
-                  if (status.pacePercent != null) tr.pace(status.pacePercent!),
+                  if (status != null) status.mood.label,
+                  if (status?.pacePercent case final pace?) tr.pace(pace),
                 ].join(' · '),
               ),
             ),
@@ -587,14 +594,16 @@ class _GoalCard extends StatelessWidget {
     required this.status,
     required this.week,
     required this.today,
+    required this.onRetry,
   });
 
-  final BudgetOverview? budget;
-  final PetStatus status;
+  final AsyncValue<BudgetOverview> budget;
+  final PetStatus? status;
   final List<CalendarDay>? week;
   final DateTime today;
+  final VoidCallback onRetry;
 
-  Color get _barColor => switch (status.mood) {
+  Color get _barColor => switch (status?.mood ?? PetMood.unknown) {
         PetMood.chubby ||
         PetMood.healthy ||
         PetMood.unknown =>
@@ -606,13 +615,36 @@ class _GoalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final month = monthOf(today);
-    final total = budget?.total;
+    final overview = budget.valueOrNull;
+    final total = overview?.total;
 
     void openSheet() =>
         showBudgetGoalSheet(context, month: month, current: total?.limit);
 
     final Widget content;
-    if (total == null) {
+    if (overview == null) {
+      // Dang tai hoac loi mang: khac voi thang chua dat muc tieu
+      content = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            tr.monthGoal(month.month),
+            style: AppText.finePrint.copyWith(color: AppColors.inkMuted48),
+          ),
+          const SizedBox(height: 6),
+          if (budget.isLoading)
+            const LinearProgressIndicator(minHeight: 4)
+          else
+            Text(
+              tr.tapToRetry,
+              style: AppText.finePrint.copyWith(
+                fontWeight: FontWeight.w800,
+                color: AppColors.primary,
+              ),
+            ),
+        ],
+      );
+    } else if (total == null) {
       content = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -628,7 +660,7 @@ class _GoalCard extends StatelessWidget {
         ],
       );
     } else {
-      final daily = budget!.dailyAllowance(today);
+      final daily = overview.dailyAllowance(today);
       final dailyLimit = total.limit / daysInMonth(month.year, month.month);
       // 5 ngay gan nhat: dong xu vang = ngay chi khong qua muc trung binh/ngay
       final recent =
@@ -639,7 +671,7 @@ class _GoalCard extends StatelessWidget {
       } else if (daily == null) {
         hint = tr.leftForToday(formatShort(total.remaining));
       } else {
-        hint = tr.canSpendToday(formatShort(daily));
+        hint = tr.dailyFromTomorrow(formatShort(daily));
       }
 
       content = Column(
@@ -700,7 +732,11 @@ class _GoalCard extends StatelessWidget {
 
     return Pressable(
       semanticLabel: tr.monthlyGoal,
-      onTap: openSheet,
+      onTap: overview != null
+          ? openSheet
+          : budget.isLoading
+              ? null
+              : onRetry,
       child: Container(
         padding:
             const EdgeInsets.fromLTRB(AppSpacing.sm, 10, AppSpacing.sm, 10),
@@ -732,25 +768,29 @@ class _TodayTotals extends StatelessWidget {
       padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md, vertical: AppSpacing.sm),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
         children: [
-          // Tieng Anh: ₫ dung truoc so (xem formatVnd)
-          if (tr.currencySymbolFirst) ...[
-            Text('₫',
-                style: AppText.captionStrong
-                    .copyWith(color: AppColors.inkMuted48)),
-            const SizedBox(width: 4),
-          ],
-          Text(formatGrouped(total),
-              style: AppText.tagline.copyWith(fontSize: 26)),
-          if (!tr.currencySymbolFirst) ...[
-            const SizedBox(width: 4),
-            Text('₫',
-                style: AppText.captionStrong
-                    .copyWith(color: AppColors.inkMuted48)),
-          ],
-          const Spacer(),
+          // So lon hoac co chu to: thu nho so tien, khong tran ra ngoai the
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                textDirection: amountRowDirection,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(formatGrouped(total),
+                      style: AppText.tagline.copyWith(fontSize: 26)),
+                  const SizedBox(width: 4),
+                  Text('₫',
+                      style: AppText.captionStrong
+                          .copyWith(color: AppColors.inkMuted48)),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
           Text(
             tr.todaySummary(items.length, photos),
             style: AppText.caption.copyWith(color: AppColors.inkMuted48),
@@ -844,16 +884,7 @@ class _ExpenseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Pressable(
-      //  mo man Sua khoan chi
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute<ExpenseSaveResult>(
-            builder: (_) => AddExpenseScreen(
-              initialExpense: expense,
-            ),
-          ),
-        );
-      },
+      onTap: () => editExpense(context, expense),
       child: SizedBox(
         width: 140,
         child: Column(

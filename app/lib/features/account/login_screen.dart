@@ -60,7 +60,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       return;
     }
 
-    ref.read(currentUserNameProvider.notifier).updateName(user.displayName);
+    ref.read(currentUserNameProvider.notifier).load(user.displayName);
 
     ref.read(currentUserEmailProvider.notifier).state = user.email;
 
@@ -70,6 +70,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     ref.invalidate(categoriesProvider);
     refreshExpenseData(ref);
     ref.invalidate(tabIndexProvider);
+    // Lịch về lại hôm nay (FR-14), không giữ tháng tài khoản trước đang xem.
+    ref.invalidate(visibleMonthProvider);
+    ref.invalidate(selectedDateProvider);
 
     ref.read(signedInProvider.notifier).state = true;
   }

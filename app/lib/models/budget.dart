@@ -26,7 +26,8 @@ class BudgetLine {
 
   /// Lam tron xuong giong API (BudgetRules.Percent): 79,6% hien 79% vi chua toi
   /// nguong "sap het". Lam tron len se hien "80%" ma nhan van binh thuong.
-  int get percent => (ratio * 100).floor();
+  /// Chia so nguyen: tinh bang so thuc thi 290.000 / 1.000.000 ra 28% (API ra 29%).
+  int get percent => limit <= 0 ? 0 : spent * 100 ~/ limit;
 
   int get remaining => limit - spent;
 

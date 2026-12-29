@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/date_utils.dart';
 import '../../core/errors.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
@@ -46,6 +47,9 @@ class _IncomeSheetState extends ConsumerState<_IncomeSheet> {
   late final _note = TextEditingController(text: widget.income?.note ?? '');
   bool _saving = false;
 
+  /// Loi luu/xoa lan truoc, hien ngay tren nut Luu: snackbar se nam duoi sheet, khong ai thay.
+  String? _error;
+
   bool get _editing => widget.income != null;
 
   int get _amount => _digits.isEmpty ? 0 : int.parse(_digits);
@@ -78,7 +82,7 @@ class _IncomeSheetState extends ConsumerState<_IncomeSheet> {
     final date = await showDatePicker(
       context: context,
       initialDate: _receivedAt.isAfter(now) ? now : _receivedAt,
-      firstDate: DateTime(now.year - 1),
+      firstDate: firstPickable(_receivedAt, DateTime(now.year - 1)),
       lastDate: now,
     );
     if (date == null || !mounted) return;
@@ -90,7 +94,10 @@ class _IncomeSheetState extends ConsumerState<_IncomeSheet> {
 
   Future<void> _save() async {
     if (_amount <= 0 || _saving) return;
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
     final draft = IncomeDraft(
       amount: _amount,
       receivedAt: _receivedAt,
@@ -111,10 +118,10 @@ class _IncomeSheetState extends ConsumerState<_IncomeSheet> {
           .pop(_editing ? tr.incomeEdited : tr.incomeAdded(formatVnd(_amount)));
     } catch (e) {
       if (!mounted) return;
-      setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(tr.saveIncomeFailed(friendlyError(e)))),
-      );
+      setState(() {
+        _saving = false;
+        _error = tr.saveIncomeFailed(friendlyError(e));
+      });
     }
   }
 
@@ -142,7 +149,10 @@ class _IncomeSheetState extends ConsumerState<_IncomeSheet> {
     );
     if (confirmed != true || !mounted) return;
 
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
     try {
       await ref.read(expenseRepositoryProvider).deleteIncome(income.id);
       if (!mounted) return;
@@ -150,10 +160,10 @@ class _IncomeSheetState extends ConsumerState<_IncomeSheet> {
       Navigator.of(context).pop(tr.incomeDeleted);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(tr.deleteIncomeFailed(friendlyError(e)))),
-      );
+      setState(() {
+        _saving = false;
+        _error = tr.deleteIncomeFailed(friendlyError(e));
+      });
     }
   }
 
@@ -237,6 +247,14 @@ class _IncomeSheetState extends ConsumerState<_IncomeSheet> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xs),
+                  if (_error case final error?) ...[
+                    Text(
+                      error,
+                      textAlign: TextAlign.center,
+                      style: AppText.caption.copyWith(color: AppColors.danger),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                  ],
                   Row(
                     children: [
                       if (_editing) ...[

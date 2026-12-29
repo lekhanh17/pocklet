@@ -7,7 +7,7 @@ import '../../l10n/app_strings.dart';
 import '../../models/category.dart';
 import '../../models/expense.dart';
 import '../../providers/app_providers.dart';
-import '../expense_form/add_expense_screen.dart';
+import '../expense_form/expense_saved.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key, required this.month});
@@ -76,11 +76,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   Future<void> _openExpense(Expense expense) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<ExpenseSaveResult>(
-        builder: (_) => AddExpenseScreen(initialExpense: expense),
-      ),
-    );
+    await editExpense(context, expense);
 
     // Khi quay về, lấy lại dữ liệu vì khoản chi có thể đã sửa/xóa.
     if (!mounted) return;

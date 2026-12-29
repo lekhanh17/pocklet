@@ -251,6 +251,10 @@ class StringsEn extends AppStrings {
   @override
   String get budgetByCategory => 'Budget by category';
   @override
+  String get addLimit => 'Add limit';
+  @override
+  String get categoriesWithoutLimit => 'Categories without a limit';
+  @override
   String get noCategoryBudget => 'No category budgets set.';
   @override
   String get withinLimit => 'Within limit';
@@ -439,6 +443,8 @@ class StringsEn extends AppStrings {
   @override
   String get changePet => 'Swap pet';
   @override
+  String get tapToRetry => "Couldn't load. Tap to retry";
+  @override
   String get tapToSetGoal => 'Tap to set a goal';
   @override
   String get monthlyGoal => 'Monthly spending goal';
@@ -548,6 +554,8 @@ class StringsEn extends AppStrings {
   @override
   String spentLine(String amount) => 'Spent: $amount';
   @override
+  String usedPercent(int percent) => '$percent% used';
+  @override
   String remainingLine(String amount) => 'Left: $amount';
   @override
   String overLine(String amount) => 'Over by: $amount';
@@ -645,7 +653,7 @@ class StringsEn extends AppStrings {
   @override
   String leftForToday(String amount) => '$amount left for today';
   @override
-  String canSpendToday(String amount) => 'Can spend $amount today';
+  String dailyFromTomorrow(String amount) => '$amount/day from tomorrow';
   @override
   String goalLine(String amount) => 'Goal $amount';
   @override

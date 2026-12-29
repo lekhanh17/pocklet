@@ -100,6 +100,21 @@ Lưu khoản chi có ảnh theo hai bước (mục 4.1): `POST /api/expenses` l�
 | `PUT /api/budgets` gửi `{month, items: [{categoryId, limitAmount}]}` | thay toàn bộ ngân sách của tháng, `categoryId` null là ngân sách tổng; trả lại như GET |
 | `GET /api/stats/monthly?month=yyyy-MM` (FR-20, FR-21) | `{month, total, previousTotal, changePercent, budgetLimit, dailyBudget, byCategory: [{categoryId, name, icon, color, total, percent}], byDay: [{date, total, previousMonthTotal}]}` |
 
+### Khoản thu
+
+Một khoản thu: `{ "id": 3, "amount": 8000000, "receivedAt": "2026-12-05T09:00:00+07:00", "source": "Lương", "note": null, "createdAt": "..." }`.
+Bảng `Incomes` tách riêng, không tính vào ngân sách, lịch hay cảnh báo chi tiêu.
+
+| Endpoint | Gửi | Nhận |
+|---|---|---|
+| `GET /api/incomes?from=&to=` | ngày `yyyy-MM-dd`, tính cả hai đầu | `{items: [khoản thu], totalAmount}`, mới nhất trước |
+| `GET /api/incomes/{id}` | | khoản thu |
+| `POST /api/incomes` | `{amount, receivedAt, source, note}` | 201: khoản thu |
+| `PUT /api/incomes/{id}` | như trên | 200: khoản thu |
+| `DELETE /api/incomes/{id}` | | 204 |
+
+`amount` từ 1 đến 1.000.000.000; `receivedAt` không được sau hiện tại; `source` tối đa 50 ký tự, `note` tối đa 200 ký tự.
+
 ### Lỗi
 
 Dạng ProblemDetails: `{title, status, detail, errors: {tenTruong: ["thông báo"]}}`. Thông báo đã viết bằng tiếng Việt, hiện thẳng lên màn hình được.

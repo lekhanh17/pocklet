@@ -215,7 +215,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     final date = await showDatePicker(
       context: context,
       initialDate: _spentAt,
-      firstDate: earliestSpentDate(now),
+      firstDate: firstPickable(_spentAt, earliestSpentDate(now)),
       lastDate: now,
     );
     if (date == null || !mounted) return;

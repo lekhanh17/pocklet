@@ -12,3 +12,8 @@ int daysInMonth(int year, int month) => DateTime(year, month + 1, 0).day;
 
 /// Ngay som nhat chon duoc cho khoan chi: dau nam ngoai.
 DateTime earliestSpentDate(DateTime today) => DateTime(today.year - 1);
+
+/// firstDate cho showDatePicker. Ngay dang chon ma nam truoc firstDate thi hop chon
+/// ngay bao loi, khong mo: sua khoan cu, hoac them khoan thu cho thang cach day hon mot nam.
+DateTime firstPickable(DateTime selected, DateTime earliest) =>
+    selected.isBefore(earliest) ? dateOnly(selected) : earliest;

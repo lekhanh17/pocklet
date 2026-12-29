@@ -230,6 +230,10 @@ class StringsVi extends AppStrings {
   @override
   String get budgetByCategory => 'Ngân sách theo danh mục';
   @override
+  String get addLimit => 'Thêm hạn mức';
+  @override
+  String get categoriesWithoutLimit => 'Danh mục chưa có hạn mức';
+  @override
   String get noCategoryBudget => 'Chưa đặt ngân sách danh mục.';
   @override
   String get withinLimit => 'Trong hạn mức';
@@ -417,6 +421,8 @@ class StringsVi extends AppStrings {
   @override
   String get changePet => 'Đổi bạn';
   @override
+  String get tapToRetry => 'Chưa tải được. Chạm để thử lại';
+  @override
   String get tapToSetGoal => 'Chạm để đặt mục tiêu';
   @override
   String get monthlyGoal => 'Mục tiêu chi tháng';
@@ -526,6 +532,8 @@ class StringsVi extends AppStrings {
   @override
   String spentLine(String amount) => 'Đã chi: $amount';
   @override
+  String usedPercent(int percent) => 'đã dùng $percent%';
+  @override
   String remainingLine(String amount) => 'Còn lại: $amount';
   @override
   String overLine(String amount) => 'Vượt: $amount';
@@ -617,7 +625,7 @@ class StringsVi extends AppStrings {
   @override
   String leftForToday(String amount) => 'Còn $amount cho hôm nay';
   @override
-  String canSpendToday(String amount) => 'Hôm nay được chi $amount';
+  String dailyFromTomorrow(String amount) => 'Từ mai chi $amount/ngày';
   @override
   String goalLine(String amount) => 'Mục tiêu $amount';
   @override
