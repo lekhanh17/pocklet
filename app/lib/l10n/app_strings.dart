@@ -189,6 +189,11 @@ abstract class AppStrings {
   String get addNoteHint;
   String get captureExpense;
   String get scanReceipt;
+  String get scanHint;
+  String get scanning;
+  String get scanPhoneOnly;
+  String get scanCheck;
+  String get scanNoTotal;
   String get fromGallery;
   String get switchCamera;
   String get enterWithoutPhoto;
@@ -293,7 +298,6 @@ abstract class AppStrings {
   String get notFound;
 
   // Chuoi co tham so
-  String comingSoon(String feature);
   String screenComingSoon(String requirements);
   String month(int month);
   String monthYear(DateTime m);

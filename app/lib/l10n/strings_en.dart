@@ -302,6 +302,17 @@ class StringsEn extends AppStrings {
   @override
   String get scanReceipt => 'Scan receipt';
   @override
+  String get scanHint => 'Fit the whole receipt in the frame, in good light';
+  @override
+  String get scanning => 'Reading the receipt…';
+  @override
+  String get scanPhoneOnly =>
+      'Receipt scanning only works on a phone or an Android emulator.';
+  @override
+  String get scanCheck => 'Yellow values are from the receipt. Please check.';
+  @override
+  String get scanNoTotal => 'Could not read the total. Please enter it.';
+  @override
   String get fromGallery => 'Choose from gallery';
   @override
   String get switchCamera => 'Switch camera';
@@ -506,8 +517,6 @@ class StringsEn extends AppStrings {
   String get notFound => 'Not found.';
 
   // Chuoi co tham so
-  @override
-  String comingSoon(String feature) => '$feature is coming later';
   @override
   String screenComingSoon(String requirements) =>
       'This screen is coming later ($requirements).';

@@ -18,6 +18,10 @@ const maxPhotoBytes = 2 * 1024 * 1024;
 /// - khong phai giai ma anh 12 MP bang Dart, nen nhanh hon nhieu.
 const double pickerMaxSide = 1280;
 
+/// Anh hoa don chon tu thu vien de quet (FR-22): giu lon hon de OCR doc duoc chu nho.
+/// Luc luu van nen ve 1280 px nhu moi anh khac.
+const double receiptMaxSide = 2048;
+
 /// Anh hong hoac dinh dang khong ho tro: thu lai cung khong duoc, khac voi loi mang.
 class PhotoUnreadableException implements Exception {
   const PhotoUnreadableException(this.message);

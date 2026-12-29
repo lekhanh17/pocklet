@@ -1,13 +1,15 @@
 import 'dart:io';
 
 import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../core/coming_soon.dart';
 import '../../core/image_compress.dart';
 import '../../core/theme.dart';
+import '../../data/receipt_scanner.dart';
 import '../../l10n/app_strings.dart';
 import '../../models/expense.dart';
 import '../../widgets/photo_thumb.dart';
@@ -18,15 +20,17 @@ import '../expense_form/add_expense_screen.dart';
 /// 1. Chup (hoac chon tu thu vien) trong khung vuong.
 /// 2. Xem lai anh, go ghi chu ngay tren anh (muc tieu 1: "chup xong ghi chu luon tren anh").
 /// 3. Bam Tiep -> form chi con so tien + danh muc.
+/// Hoa don (FR-22): bam "Quet hoa don" truoc hoac sau khi chup, OCR doc tong tien va ngay
+/// roi mo thang form da dien san.
 /// Tra ve ExpenseSaveResult khi nguoi dung luu xong khoan chi.
-class CaptureScreen extends StatefulWidget {
+class CaptureScreen extends ConsumerStatefulWidget {
   const CaptureScreen({super.key});
 
   @override
-  State<CaptureScreen> createState() => _CaptureScreenState();
+  ConsumerState<CaptureScreen> createState() => _CaptureScreenState();
 }
 
-class _CaptureScreenState extends State<CaptureScreen>
+class _CaptureScreenState extends ConsumerState<CaptureScreen>
     with WidgetsBindingObserver {
   CameraController? _controller;
   List<CameraDescription> _cameras = const [];
@@ -44,6 +48,15 @@ class _CaptureScreenState extends State<CaptureScreen>
   /// Form Them khoan chi dang mo de len man nay: camera phai dung yen
   /// (ke ca khi app vua quay lai tu nen va camera duoc mo lai).
   bool _formOpen = false;
+
+  /// Che do quet hoa don: chup hoac chon anh xong la doc luon, khong dung lai ghi chu.
+  bool _scanMode = false;
+
+  /// Dang doc chu tren anh.
+  bool _scanning = false;
+
+  /// So da doc tu anh dang xem lai, giu lai de huy form roi mo lai khong phai quet lai.
+  ReceiptScan? _scan;
   final _noteController = TextEditingController();
   final _noteFocus = FocusNode();
 
@@ -113,7 +126,8 @@ class _CaptureScreenState extends State<CaptureScreen>
 
     final controller = CameraController(
       _cameras[_cameraIndex],
-      ResolutionPreset.high,
+      // Chu tren hoa don nho nen can anh net hon anh khoan chi
+      _scanMode ? ResolutionPreset.veryHigh : ResolutionPreset.high,
       enableAudio: false,
       imageFormatGroup: ImageFormatGroup.jpeg,
     );
@@ -171,6 +185,40 @@ class _CaptureScreenState extends State<CaptureScreen>
   }
 
   // -------------------------------------------------------------------------
+  // Quet hoa don (FR-22, BR-08)
+  // -------------------------------------------------------------------------
+
+  /// Bat / tat che do quet. Camera mo lai vi hai che do dung do phan giai khac nhau.
+  Future<void> _toggleScanMode() async {
+    if (kIsWeb) {
+      // google_mlkit_text_recognition chi co ban Android va iOS
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(tr.scanPhoneOnly)));
+      return;
+    }
+    if (_initializing || _busy) return;
+    setState(() => _scanMode = !_scanMode);
+    if (_controller != null) await _startCamera();
+  }
+
+  /// Doc tong tien, ngay tren anh dang xem lai roi mo form da dien san.
+  /// Doc khong ra thi form van mo, so tien de trong. Khong bao gio tu luu.
+  Future<void> _scanReceipt() async {
+    final paths = _reviewPaths;
+    if (paths == null || _scanning) return;
+    _noteFocus.unfocus();
+    setState(() => _scanning = true);
+    final scan = await scanReceipt(ref.read(photoTextReaderProvider), paths);
+    if (!mounted) return;
+    setState(() {
+      _scanning = false;
+      _scan = scan;
+    });
+    await _openForm();
+  }
+
+  // -------------------------------------------------------------------------
   // Chup -> xem lai + ghi chu -> form
   // -------------------------------------------------------------------------
 
@@ -207,12 +255,13 @@ class _CaptureScreenState extends State<CaptureScreen>
 
   Future<void> _pickFromGallery() async {
     final List<XFile> files;
+    final maxSide = _scanMode ? receiptMaxSide : pickerMaxSide;
     try {
       // maxWidth/maxHeight: may tu doi HEIC sang JPEG va thu nho (xem pickerMaxSide)
       files = await ImagePicker().pickMultiImage(
         limit: maxPhotosPerExpense,
-        maxWidth: pickerMaxSide,
-        maxHeight: pickerMaxSide,
+        maxWidth: maxSide,
+        maxHeight: maxSide,
       );
     } on PlatformException {
       if (mounted) {
@@ -229,9 +278,16 @@ class _CaptureScreenState extends State<CaptureScreen>
   }
 
   void _startReview(List<String> paths) {
-    setState(() => _reviewPaths = paths);
-    // Mo ban phim ngay de go ghi chu, giong Locket
-    _noteFocus.requestFocus();
+    setState(() {
+      _reviewPaths = paths;
+      _scan = null;
+    });
+    if (_scanMode) {
+      _scanReceipt();
+    } else {
+      // Mo ban phim ngay de go ghi chu, giong Locket
+      _noteFocus.requestFocus();
+    }
   }
 
   /// Bo anh vua chup, quay lai che do chup.
@@ -239,6 +295,7 @@ class _CaptureScreenState extends State<CaptureScreen>
     _noteFocus.unfocus();
     setState(() {
       _reviewPaths = null;
+      _scan = null;
       _noteController.clear();
     });
     await _resumePreview();
@@ -258,6 +315,7 @@ class _CaptureScreenState extends State<CaptureScreen>
         builder: (_) => AddExpenseScreen(
           initialPhotos: paths,
           initialNote: _noteController.text.trim(),
+          receiptScan: _scan,
         ),
       ),
     );
@@ -275,6 +333,11 @@ class _CaptureScreenState extends State<CaptureScreen>
   // -------------------------------------------------------------------------
   // Giao dien
   // -------------------------------------------------------------------------
+
+  String get _title {
+    if (_scanning || _scanMode && !_reviewing) return tr.scanReceipt;
+    return _reviewing ? tr.addNote : tr.captureExpense;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -297,7 +360,7 @@ class _CaptureScreenState extends State<CaptureScreen>
                   ),
                   Expanded(
                     child: Text(
-                      _reviewing ? tr.addNote : tr.captureExpense,
+                      _title,
                       textAlign: TextAlign.center,
                       style: AppText.bodyStrong
                           .copyWith(color: AppColors.bodyOnDark),
@@ -313,7 +376,8 @@ class _CaptureScreenState extends State<CaptureScreen>
                   padding:
                       const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                   child: AspectRatio(
-                    aspectRatio: 1,
+                    // Hoa don dai: khung doc de thay du tu ngay den tong tien
+                    aspectRatio: _scanMode ? 3 / 4 : 1,
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(AppRadius.lg * 2),
                       child: Stack(
@@ -324,6 +388,13 @@ class _CaptureScreenState extends State<CaptureScreen>
                             child:
                                 _reviewing ? _buildReview() : _buildPreview(),
                           ),
+                          if (_scanMode && !_reviewing && _error == null)
+                            Positioned(
+                              left: AppSpacing.md,
+                              right: AppSpacing.md,
+                              bottom: AppSpacing.md,
+                              child: Center(child: _ScanHint(tr.scanHint)),
+                            ),
                           IgnorePointer(
                             child: AnimatedOpacity(
                               opacity: _flash ? 0.85 : 0,
@@ -352,34 +423,8 @@ class _CaptureScreenState extends State<CaptureScreen>
   Widget _buildCaptureControls() {
     return Column(
       children: [
-        Pressable(
-          // TODO(FR-22): quet hoa don bang OCR
-          onTap: () => showComingSoon(context, tr.scanReceipt),
-          child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.xs,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.tile1,
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.document_scanner_outlined,
-                    color: AppColors.bodyOnDark, size: 18),
-                const SizedBox(width: AppSpacing.xs),
-                Text(
-                  tr.scanReceipt,
-                  style: AppText.captionStrong
-                      .copyWith(color: AppColors.bodyOnDark),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.lg),
+        _ScanPill(on: _scanMode, onTap: _toggleScanMode),
+        const SizedBox(height: AppSpacing.md),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
@@ -409,21 +454,27 @@ class _CaptureScreenState extends State<CaptureScreen>
     );
   }
 
-  /// Che do xem lai: Chup lai - Tiep.
+  /// Che do xem lai: Chup lai - Tiep. Dang quet hoa don thi mo di va khong bam duoc.
   Widget _buildReviewControls() {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          _RoundButton(
-            icon: Icons.refresh,
-            label: tr.retake,
-            onTap: _retake,
+    return IgnorePointer(
+      ignoring: _scanning,
+      child: Opacity(
+        opacity: _scanning ? 0.4 : 1,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _RoundButton(
+                icon: Icons.refresh,
+                label: tr.retake,
+                onTap: _retake,
+              ),
+              _NextButton(onTap: _openForm),
+              const SizedBox(width: 48),
+            ],
           ),
-          _NextButton(onTap: _openForm),
-          const SizedBox(width: 48),
-        ],
+        ),
       ),
     );
   }
@@ -444,14 +495,23 @@ class _CaptureScreenState extends State<CaptureScreen>
               right: AppSpacing.sm,
               child: OverlayChip(label: '+${tr.photoCount(paths.length - 1)}'),
             ),
-          Positioned(
-            left: AppSpacing.lg,
-            right: AppSpacing.lg,
-            bottom: AppSpacing.lg,
-            child: Center(
-                child: _NoteOnPhoto(
-                    controller: _noteController, focusNode: _noteFocus)),
-          ),
+          if (_scanning)
+            const _ScanningOverlay()
+          else ...[
+            Positioned(
+              top: AppSpacing.xxs,
+              left: AppSpacing.sm,
+              child: _ScanPill(onTap: _scanReceipt),
+            ),
+            Positioned(
+              left: AppSpacing.lg,
+              right: AppSpacing.lg,
+              bottom: AppSpacing.lg,
+              child: Center(
+                  child: _NoteOnPhoto(
+                      controller: _noteController, focusNode: _noteFocus)),
+            ),
+          ],
         ],
       ),
     );
@@ -493,6 +553,95 @@ class _CaptureScreenState extends State<CaptureScreen>
         width: size.height,
         height: size.width,
         child: CameraPreview(controller),
+      ),
+    );
+  }
+}
+
+/// Nut "Quet hoa don". Dang bat thi nen vang, cung mau voi so doc duoc tren form.
+class _ScanPill extends StatelessWidget {
+  const _ScanPill({this.on = false, required this.onTap});
+
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = on ? AppColors.ink : AppColors.bodyOnDark;
+    return Pressable(
+      onTap: onTap,
+      child: Padding(
+        // Vung cham du 48 dp (NFR-07)
+        padding: const EdgeInsets.symmetric(vertical: 7),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.xs,
+          ),
+          decoration: BoxDecoration(
+            color: on ? AppColors.scanned : AppColors.tile1,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(on ? Icons.check : Icons.document_scanner_outlined,
+                  color: color, size: 18),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                tr.scanReceipt,
+                style: AppText.captionStrong.copyWith(color: color),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Loi nhac nam tren khung chup khi quet hoa don.
+class _ScanHint extends StatelessWidget {
+  const _ScanHint(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
+      decoration: BoxDecoration(
+        color: AppColors.chipTranslucent,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: AppText.finePrint.copyWith(fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}
+
+/// Phu len anh trong luc OCR dang doc.
+class _ScanningOverlay extends StatelessWidget {
+  const _ScanningOverlay();
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: const Color(0xB3000000), // den 70%: chu noi tren nen giay trang
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const CircularProgressIndicator(color: AppColors.bodyOnDark),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            tr.scanning,
+            style: AppText.bodyStrong.copyWith(color: AppColors.bodyOnDark),
+          ),
+        ],
       ),
     );
   }

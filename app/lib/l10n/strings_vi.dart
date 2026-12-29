@@ -281,6 +281,17 @@ class StringsVi extends AppStrings {
   @override
   String get scanReceipt => 'Quét hoá đơn';
   @override
+  String get scanHint => 'Để cả hoá đơn nằm trong khung, đủ sáng';
+  @override
+  String get scanning => 'Đang đọc hoá đơn…';
+  @override
+  String get scanPhoneOnly =>
+      'Quét hoá đơn chỉ chạy trên điện thoại hoặc máy ảo Android.';
+  @override
+  String get scanCheck => 'Phần tô vàng đọc từ hoá đơn, kiểm tra lại nhé.';
+  @override
+  String get scanNoTotal => 'Không đọc được tổng tiền, bạn nhập tay nhé.';
+  @override
   String get fromGallery => 'Chọn từ thư viện';
   @override
   String get switchCamera => 'Đổi camera';
@@ -484,8 +495,6 @@ class StringsVi extends AppStrings {
   String get notFound => 'Không tìm thấy dữ liệu.';
 
   // Chuoi co tham so
-  @override
-  String comingSoon(String feature) => '$feature sẽ có ở đợt sau';
   @override
   String screenComingSoon(String requirements) =>
       'Màn này sẽ làm ở đợt sau ($requirements).';

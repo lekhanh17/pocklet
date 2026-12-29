@@ -41,6 +41,9 @@ class AppColors {
   static const warning = Color(0xFFB25000);
   static const danger = Color(0xFFC62828);
 
+  /// Nen vang cho so tien, ngay doc tu hoa don (FR-22). Chu tren nen nay dat 4.5:1
+  static const scanned = Color(0xFFFFE066);
+
   // Phong cua pet
   static const roomWall = Color(0xFFFFF4E2);
   static const roomWindow = Color(0xFFB5D4F4);
